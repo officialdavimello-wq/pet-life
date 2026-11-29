@@ -92,7 +92,15 @@ function drawTop(now,dt){
  const cl=X().claims(),ents=[];
  M.chests.forEach(c=>{const wx=c.x*T+16,wy=(c.y+1)*T-5;if(wx<cx-40||wx>cx+vw+40||wy<cy-40||wy>cy+vh+60)return;const found=cl.includes(claimKey(mapId,'b'+c.i)),d=Math.hypot(P.x-wx,P.y-wy),a=found?.92:Math.max(0,Math.min(1,(190-d)/70));if(a>0)ents.push({y:wy,k:'chest',c,wx,wy,found,a,d})});
  M.items.forEach(it=>{if(cl.includes(claimKey(mapId,'t'+it.i)))return;const wx=it.x*T+16,wy=it.y*T+24;if(wx<cx-30||wx>cx+vw+30||wy<cy-30||wy>cy+vh+40)return;ents.push({y:wy,k:'item',it,wx,wy})});
- Object.values(peers).forEach(p=>{if(p.map!==mapId)return;if(p.dx===undefined){p.dx=p.x;p.dy=p.y}const ox=p.dx;p.dx+=(p.x-p.dx)*Math.min(1,dt*10);p.dy+=(p.y-p.dy)*Math.min(1,dt*10);const mv=Math.abs(p.x-p.dx)+Math.abs(p.y-p.dy)>1.5;if(Math.abs(p.dx-ox)>.05)p.face=p.dx>ox?1:-1;ents.push({y:p.dy,k:'peer',p,mv})});
+ Object.values(peers).forEach(p=>{
+   if(p.map!==mapId)return;
+   if(p.dx===undefined){p.dx=p.x;p.dy=p.y;p.lastX=p.x;p.lastY=p.y;p.mv=false}
+   const moved=Math.hypot(p.x-(p.lastX??p.x),p.y-(p.lastY??p.y))>1;
+   p.lastX=p.x;p.lastY=p.y;if(moved)p.mvUntil=now+240;p.mv=now<(p.mvUntil||0);
+   const ox=p.dx;p.dx+=(p.x-p.dx)*Math.min(1,dt*12);p.dy+=(p.y-p.dy)*Math.min(1,dt*12);
+   if(Math.abs(p.dx-ox)>.05)p.face=p.dx>ox?1:-1;
+   ents.push({y:p.dy,k:'peer',p,mv:p.mv});
+  });
  ents.push({y:P.y,k:'me'});ents.sort((a,b)=>a.y-b.y);
  let ei=0,meDrawn=false,covered=false;const ap=X();
  const drawEnt=e=>{
@@ -140,7 +148,7 @@ function hud(now){
 /* ---------- sala secreta lateral ---------- */
 const support=(R,x,y)=>{for(const p of R.plats)if(x>p[0]-6&&x<p[0]+p[2]+6&&Math.abs(p[1]-y)<2)return p[1];return R.FY};
 function updateSide(dt){
- const R=M.sides[room],dx=trans?0:dirIn()[0],jump=!trans&&(jumpHeld||keys[' ']||keys.ArrowUp||keys.w||keys.W||touch.y<-.6);
+ const R=M.sides[room],dx=trans?0:dirIn()[0],jump=!trans&&jumpHeld;
  P.x=Math.max(24,Math.min(R.RW-24,P.x+dx*SP*1.05*dt));if(Math.abs(dx)>.2)P.face=dx>0?1:-1;P.mv=Math.abs(dx)>.2?1:0;
  if(!P.air&&P.y<support(R,P.x,P.y)-.5){P.air=true;P.vy=0}
  if(jump&&!P.air){P.vy=-520;P.air=true}
@@ -167,7 +175,15 @@ function drawSide(now,dt){
  glow(60,R.FY-40,90,M.def.portal,.4+.15*Math.sin(now/300));
  const cl=X().claims();
  R.chests.forEach((c,i)=>{const found=cl.includes(claimKey(mapId,'s'+(room*4+i))),s=found?M.S.chestO:M.S.chest;ctx.globalAlpha=.3;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(c.x,c.y,12,3.5,0,0,7);ctx.fill();ctx.globalAlpha=1;draw(s,c.x,c.y);if(!found){glow(c.x,c.y-12,46,'255,220,120',.5+.2*Math.sin(now/250+i));star(c.x+Math.sin(now/400+i)*12,c.y-26,.5+.5*Math.sin(now/170+i))}});
- Object.values(peers).forEach(p=>{if(p.map!==mapId+':secret'+(room?'2':''))return;if(p.dx===undefined){p.dx=p.x;p.dy=p.y}const ox=p.dx;p.dx+=(p.x-p.dx)*Math.min(1,dt*10);p.dy+=(p.y-p.dy)*Math.min(1,dt*10);if(Math.abs(p.dx-ox)>.05)p.face=p.dx>ox?1:-1;drawPet(p.pet,p.worn,p.level,p.dx,p.dy,p.face||1,undefined,p.name,Math.abs(p.dx-ox)>.1,now,false)});
+ Object.values(peers).forEach(p=>{
+   if(p.map!==mapId+':secret'+(room?'2':''))return;
+   if(p.dx===undefined){p.dx=p.x;p.dy=p.y;p.lastX=p.x;p.lastY=p.y;p.mv=false}
+   const moved=Math.hypot(p.x-(p.lastX??p.x),p.y-(p.lastY??p.y))>1;
+   p.lastX=p.x;p.lastY=p.y;if(moved)p.mvUntil=now+240;p.mv=now<(p.mvUntil||0);
+   const ox=p.dx;p.dx+=(p.x-p.dx)*Math.min(1,dt*12);p.dy+=(p.y-p.dy)*Math.min(1,dt*12);
+   if(Math.abs(p.dx-ox)>.05)p.face=p.dx>ox?1:-1;
+   drawPet(p.pet,p.worn,p.level,p.dx,p.dy,p.face||1,undefined,p.name,p.mv,now,false);
+  });
  drawPet(X().pet(),X().worn(),X().level(),P.x,P.y,P.face,undefined,'Você',P.mv&&!P.air,now,true);
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(150,235,255,.7)';
  for(let i=0;i<40;i++){const fx=((i*131+now*.012*(1+i%3)+cam.x*sc*.3)%cvs.width+cvs.width)%cvs.width,fy=((i*263-now*.01*(1+i%2))%cvs.height+cvs.height)%cvs.height;ctx.globalAlpha=.25+.35*Math.sin(now/400+i);ctx.fillRect(fx,fy,Math.max(1,dpr*1.5),Math.max(1,dpr*1.5))}ctx.globalAlpha=1;
@@ -192,11 +208,23 @@ function collectSideChest(){if(mode!=='side'||sideChest<0)return;const i=sideChe
 function collectItem(i){const key=claimKey(mapId,'t'+i);if(X().claims().includes(key))return;X().claim(key);const n=10+hash(mapId+':item:'+i)%26;X().coins(n);$('exploreReward').textContent='Item encontrado! +'+n+' moedas.'}
 function fadeTo(fn){if(trans)return;trans={a:0,dir:1,fn}}
 function enterSecret(r){fadeTo(()=>{room=r||0;mode='side';P.x=90;P.y=M.sides[room].FY;P.vy=0;P.air=false;camInit=true;$('exploreMapTitle').textContent=room?'Câmara profunda':'Passagem secreta'})}
-function leaveSecret(){fadeTo(()=>{mode='top';P.x=M.passages[room].x;P.y=M.passages[room].y+30;camInit=true;$('exploreMapTitle').textContent=M.def.name})}
+function leaveSecret(){
+  if(mode!=='side'||trans)return;
+  const passage=M.passages&&M.passages[room];
+  fadeTo(()=>{
+    mode='top';
+    const fallback=M.spawn||[2,2];
+    P.x=passage&&Number.isFinite(passage.x)?passage.x:fallback[0]*T+16;
+    P.y=passage&&Number.isFinite(passage.y)?passage.y+30:(fallback[1]+1)*T-6;
+    P.vy=0;P.air=false;P.mv=0;sideChest=-1;sideExit=false;
+    nearChest=-1;nearPassage=-1;camInit=true;
+    $('exploreMapTitle').textContent=M.def.name;
+  });
+}
 function interact(){if(trans)return;if(mode==='side'){if(sideChest>=0)collectSideChest();else if(sideExit)leaveSecret()}else if(nearChest>=0)collectChest();else if(nearPassage>=0)enterSecret(M.passages[nearPassage].room)}
 function setHud(){
  const side=mode==='side',pb=$('explorePassage'),ob=$('exploreOpenChest');
- pb.hidden=side?false:nearPassage<0;pb.textContent=side?'Voltar ao mapa':'Entrar na passagem';if(jumpBtn)jumpBtn.hidden=!side;
+ pb.hidden=side?false:nearPassage<0;pb.disabled=false;pb.textContent=side?'Voltar ao mapa':'Entrar na passagem';if(jumpBtn)jumpBtn.hidden=!side;
  ob.disabled=side?(sideChest<0&&!sideExit):(nearChest<0&&nearPassage<0);
  const h=side?(sideChest>=0?'Tesouro secreto! Toque em ABRIR BAÚ.':'Pule pelas plataformas e encontre os '+M.sides[room].chests.length+' tesouros.'):nearChest>=0?'Baú encontrado! Toque em ABRIR BAÚ.':nearPassage>=0?'Passagem secreta! Toque em entrar ou pressione E.':'Explore o mapa: baús escondidos, itens e passagens secretas.';
  if(h!==hintTxt){hintTxt=h;$('exploreHint').textContent=h}}

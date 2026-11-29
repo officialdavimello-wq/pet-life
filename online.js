@@ -43,16 +43,23 @@ function join(roomOverride){
  if(!c){say("Não consegui carregar o Supabase. Confira o config.js e o supabase.js.");return}
  if(!data){say("Escolha seu pet primeiro, depois entre online.");return}
  joinT=Date.now();slotOf={};
- const name=$("nick").value.trim().slice(0,14),r=(roomOverride||$("room").value).trim().toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,32);
- if(!name||!r){say("Preencha o apelido e o código da sala (letras e números).");return}
+ const name=String($("nick").value||"").trim().slice(0,14),r=(roomOverride||$("room").value).trim().toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,32);
+ if(!name||!r){say(!name?"Entre na sua conta e escolha seu apelido público antes de entrar na sala.":"Informe o código da sala (letras e números).");return}
  curRoom=r;try{localStorage.setItem(OKEY,JSON.stringify({name:name,room:r}))}catch(e){}
  ch=c.channel("petlife:"+r,{config:{presence:{key:me.id},broadcast:{self:false}}});
  ch.on("presence",{event:"sync"},()=>{
-  const previous=Object.keys(peers);peers={};const state=ch.presenceState();
+  const previous=Object.keys(peers),oldPeers=peers;peers={};const state=ch.presenceState();
   const all=Object.keys(state).filter(k=>state[k]&&state[k][0]).map(k=>({id:k,t:Number(state[k][0].t)||0})).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1)),idx=all.findIndex(a=>a.id===me.id);
   if(idx>=MAXP){const m="Sala cheia: o limite é de "+MAXP+" pessoas.";leave(true);say(m);alert(m);return}
   const ok=new Set(all.slice(0,MAXP).map(a=>a.id));
-  Object.keys(state).forEach(k=>{if(k!==me.id&&ok.has(k)&&state[k]&&state[k][0]){const p=clean(state[k][0]);p.id=k;peers[k]=p}});
+  Object.keys(state).forEach(k=>{
+   if(k!==me.id&&ok.has(k)&&state[k]&&state[k][0]){
+    const p=clean(state[k][0]),previousPeer=oldPeers[k];p.id=k;
+    // Presença mantém identidade e aparência; posição/mapa vêm do broadcast contínuo da exploração.
+    if(previousPeer&&previousPeer.map)Object.assign(p,{map:previousPeer.map,x:previousPeer.x,y:previousPeer.y,dx:previousPeer.dx,dy:previousPeer.dy,lastX:previousPeer.lastX,lastY:previousPeer.lastY,face:previousPeer.face,mv:previousPeer.mv});
+    peers[k]=p;
+   }
+  });
   assignSlots();
   previous.forEach(id=>{if(!peers[id])window.dispatchEvent(new CustomEvent("petlife-explore-left",{detail:id}))});
   list();ui();if(data)drawRoom();
