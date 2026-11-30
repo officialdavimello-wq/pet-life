@@ -56,7 +56,13 @@ function stamp(){const d=new Date();authSay("Conectado como "+email+" · salvo �
 async function push(){
  clearTimeout(timer);
  if(!uid||!data)return true;
- data._savedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));
+ // Guard against an accidental level reset replacing a stronger cloud save.
+ try{const old=await sb.from(TABLE).select("save,updated_at").eq("user_id",uid).maybeSingle();if(old.error){fail(old.error);return false;}
+ const cloud=old.data?norm(old.data.save):null;const cloudStamp=old.data?(Date.parse(old.data.updated_at)||Number(cloud&&cloud._savedAt)||0):0;const localStamp=Number(data&&data._savedAt)||0;if(cloud&&(score(cloud)>score(data)||(score(cloud)===score(data)&&cloudStamp>localStamp))){try{const arr=JSON.parse(localStorage.getItem("petlife-backups-v1")||"[]");arr.unshift({savedAt:Date.now(),save:cloud,source:"cloud-blocked-overwrite"});localStorage.setItem("petlife-backups-v1",JSON.stringify(arr.slice(0,5)));}catch(e){}authSay("Proteção de progresso: save local inferior/mais antigo bloqueado. O save da nuvem não foi sobrescrito.");return false;}}
+ catch(e){authSay("Falha ao conferir o save da nuvem. Salvamento bloqueado para evitar perda.");return false;}
+ try{const prior=localStorage.getItem(KEY);if(prior){const arr=JSON.parse(localStorage.getItem("petlife-backups-v1")||"[]");arr.unshift({savedAt:Date.now(),save:JSON.parse(prior)});localStorage.setItem("petlife-backups-v1",JSON.stringify(arr.slice(0,5)));}
+ data._savedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));}
+ catch(e){authSay("Falha no backup local. Salvamento na nuvem bloqueado.");return false;}
  const r=await sb.from(TABLE).upsert({user_id:uid,nick:($("nick").value||"").trim().slice(0,14),save:data,updated_at:new Date().toISOString()},{onConflict:"user_id"});
  if(r.error){fail(r.error);return false}
  localStorage.setItem(OWN,uid);stamp();return true;
@@ -80,7 +86,8 @@ function adopt(c,nick){
 async function sync(user){
  uid=user.id;email=user.email||"";showOn();authSay("Sincronizando...");
  const owner=localStorage.getItem(OWN);
- if(owner&&owner!==uid){ // save local pertence a outra conta: não misturar
+ if(owner&&owner!==uid){ // save local pertence a outra conta: preservar backup antes da troca
+  try{const foreign=localStorage.getItem(KEY);if(foreign){const arr=JSON.parse(localStorage.getItem("petlife-backups-v1")||"[]");arr.unshift({savedAt:Date.now(),save:JSON.parse(foreign),owner:owner});localStorage.setItem("petlife-backups-v1",JSON.stringify(arr.slice(0,5)));}}catch(e){authSay("Não consegui preservar o save local anterior; sincronização bloqueada.");return;}
   localStorage.removeItem(KEY);localStorage.removeItem(OWN);data=null;
   $("game").hidden=true;$("select").hidden=false;
  }
