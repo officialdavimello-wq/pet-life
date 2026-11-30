@@ -23,7 +23,7 @@ function syncEvolutionForm(){if(data.level>=10&&!data.evolutionForm)data.evoluti
 function applyCareDecay(now=Date.now()){if(!data)return false;const fallback=Number(data.careUpdatedAt)||now;data.careTimes=data.careTimes&&typeof data.careTimes==="object"?data.careTimes:{hunger:fallback,thirst:fallback,happy:fallback,energy:fallback};let changed=false;for(const [key,period] of Object.entries(CARE)){let last=Number(data.careTimes[key])||fallback;if(now-last>OFFLINE_CAP)last=now-OFFLINE_CAP;const elapsed=Math.max(0,now-last),loss=Math.floor(elapsed/period);if(loss>0){const before=Number(data[key])||0;data[key]=Math.max(0,before-loss);data.careTimes[key]=last+loss*period;changed=changed||data[key]!==before;}else data.careTimes[key]=last;}data.careUpdatedAt=now;return updateCareMistakes()||changed;}
 let animation={action:"",until:0},animationFrame=0,activeShopTab="comidas",careHold=null,careHoldTimer=0;
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
-function trackProgress(type,detail={}){if(window.__plAchievementEngine)window.__plAchievementEngine.record(type,detail)}
+function trackProgress(type,detail={}){if(window.__plAchievementEngine)window.__plAchievementEngine.record(type,detail);if(window.__plMuseumEngine)window.__plMuseumEngine.record(type,detail)}
 function registerCollectionItem(id,category){if(!data||!id)return;data.collectionDates=data.collectionDates&&typeof data.collectionDates==="object"?data.collectionDates:{};if(!data.collectionDates[id]||data.collectionDates[id]==="legacy")data.collectionDates[id]=new Date().toISOString();trackProgress("item_acquired",{id,category})}
 function left(a){return Math.max(0,((data.cooldowns||{})[a]||0)-Date.now())}
 function seconds(ms){return Math.ceil(ms/1000)+"s"}

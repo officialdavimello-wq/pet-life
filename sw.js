@@ -1,8 +1,8 @@
-const CACHE_NAME = 'pet-life-shell-v4';
+const CACHE_NAME = 'pet-life-shell-v5';
 const APP_SHELL = [
   './', './index.html', './style.css', './manifest.webmanifest', './pwa.js',
   './config.js', './supabase.js', './game.js', './achievements.js',
-  './collection.js', './online.js', './account.js', './friends.js',
+  './collection.js', './museum.js', './online.js', './account.js', './friends.js',
   './talk.js', './diary.js', './snack.js', './streak.js', './chest.js',
   './tournament.js', './explore-art.js', './explore-art2.js',
   './explore-maps.js', './exploration.js', './icon-192.png', './icon-512.png'
