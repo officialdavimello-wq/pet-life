@@ -733,3 +733,14 @@ main{padding-top:20px}
 
 /* Remove somente o fundo azul que aparece ao redor do canvas do quarto; preserva a moldura original. */
 .stagewrap{background:transparent!important}
+
+/* Exploração: missão acessível e slots de inventário persistentes */
+#plAdventureHud{position:absolute;z-index:6;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:auto}
+#plExploreMissionBtn{border:1px solid #f8e3a4;border-radius:12px;padding:8px 12px;background:linear-gradient(145deg,#395c49,#172e25);color:#fff;font-weight:900;box-shadow:0 3px 0 #08150f}
+#plExploreSlots{display:flex;gap:5px;padding:6px;border:1px solid #ffffff65;border-radius:14px;background:#101a1dd9;box-shadow:0 6px 20px #0006}
+.plSlot{position:relative;width:48px;height:54px;border:2px solid #ffffff40;border-radius:9px;background:linear-gradient(145deg,#263b42,#111c22);color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px;text-shadow:0 1px 2px #000}
+.plSlot span{font-size:20px;line-height:1.1}.plSlot small{font-size:7px;font-weight:900}.plSlot b{position:absolute;top:1px;left:3px;font-size:8px;color:#ffdc78}
+.plSlot.active{border-color:#ffdc78;background:linear-gradient(145deg,#81633a,#35291a);box-shadow:0 0 12px #ffdc7870}
+#plSlotMessage{color:#fff;font-size:10px;font-weight:800;text-shadow:0 2px 3px #000;background:#10251fb8;border-radius:8px;padding:4px 8px}
+@media(max-width:650px){#plAdventureHud{bottom:max(10px,env(safe-area-inset-bottom));left:50%;gap:4px}#plExploreSlots{gap:3px;padding:4px}.plSlot{width:41px;height:48px}#plSlotMessage{font-size:9px}.explore-hud{bottom:72px}}
+#plCombatActions{display:flex;gap:6px}#plCombatActions button,#plExploreMissionBtn{border:1px solid #ffffff50;border-radius:9px;padding:6px 10px;background:#183b35;color:#fff;font-weight:900;font-size:10px;text-shadow:0 1px 2px #000}#plCombatActions button:active{transform:scale(.96)}

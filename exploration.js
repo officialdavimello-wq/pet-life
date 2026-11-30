@@ -20,10 +20,12 @@ function start(id){
  P.x=M.spawn[0]*T+16;P.y=(M.spawn[1]+1)*T-6;nearNpc=-1;P.face=1;P.vy=0;P.air=false;peers={};active=true;seenPoi={};lastTile=-1;banner=null;
  $('exploreSelect').hidden=true;$('exploreGame').hidden=false;$('exploreMapTitle').textContent=M.def.name;const mapbar=$('exploreHint');if(mapbar&&M.def.subtitle)mapbar.textContent=M.def.subtitle;
  cvs=$('exploreCanvas');ctx=cvs.getContext('2d');cvs.style.touchAction='none';M.seen.getContext('2d').clearRect(0,0,M.W,M.H);
- fit();requestAnimationFrame(fit);setTimeout(fit,250);ensureJump();if(raf)cancelAnimationFrame(raf);lastT=performance.now();raf=requestAnimationFrame(loop)}
+ fit();requestAnimationFrame(fit);setTimeout(fit,250);ensureJump();ensureAdventureHud();if(raf)cancelAnimationFrame(raf);lastT=performance.now();raf=requestAnimationFrame(loop)}
 function stop(){
  if(active&&window.__plOnline&&window.__plOnline.connected())window.__plOnline.sendExplore({map:'leave',x:0,y:0});
  active=false;if(window.__plOnline&&window.__plOnline.setExploreWorld)window.__plOnline.setExploreWorld('',0);if(raf)cancelAnimationFrame(raf);raf=0;$('exploreModal').hidden=true;$('exploreModal').classList.remove('exploration-active');keys={};touch={x:0,y:0};jumpHeld=false}
+function ensureAdventureHud(){if(document.getElementById('plAdventureHud'))return;const game=$('exploreGame');const hud=document.createElement('div');hud.id='plAdventureHud';hud.innerHTML='<button type="button" id="plExploreMissionBtn">📜 MISSÕES</button><div id="plExploreSlots"><button class="plSlot active" data-slot="1"><b>1</b><span>⚔</span><small>ESPADA</small></button><button class="plSlot" data-slot="2"><b>2</b><span>🏹</span><small>ARCO</small></button><button class="plSlot" data-slot="3"><b>3</b><span>🧪</span><small>POÇÃO</small></button><button class="plSlot" data-slot="4"><b>4</b><span>🍖</span><small>COMIDA</small></button><button class="plSlot" data-slot="5"><b>5</b><span>✦</span><small>ITEM</small></button></div><div id="plSlotMessage">Espada inicial equipada</div><div id="plCombatActions"><button id="plSlotUse">USAR ITEM</button><button id="plCombatOpen">⚔ COMBATE</button></div>';game.appendChild(hud);hud.querySelector('#plExploreMissionBtn').onclick=()=>window.PLQuests?.openMap?.(mapId);hud.querySelector('#plCombatOpen').onclick=()=>window.PLBattle?.open?.();hud.querySelector('#plSlotUse').onclick=()=>window.PLBattle?.useSelected?.();hud.querySelectorAll('.plSlot').forEach(b=>b.onclick=()=>{const i=+b.dataset.slot-1;window.PLBattle?.selectSlot?.(i);if(i===0){banner={t:performance.now(),text:'Espada inicial',sub:'⚔ EQUIPADA'};burst=performance.now()}});window.addEventListener('keydown',e=>{if(!active||e.repeat)return;if(['1','2','3','4','5'].includes(e.key)){window.PLBattle?.selectSlot?.(+e.key-1)}if(e.key===' '||e.key==='f'){if(!e.target.closest('input,textarea,button'))window.PLBattle?.attack?.()}});} 
+
 function ensureJump(){if(jumpBtn)return;const a=document.querySelector('.explore-actions');if(!a)return;jumpBtn=document.createElement('button');jumpBtn.id='exploreJump';jumpBtn.type='button';jumpBtn.className='explore-interact explore-jump';jumpBtn.hidden=true;jumpBtn.innerHTML='<span>⤒</span><small>PULAR</small>';a.insertBefore(jumpBtn,a.firstChild);
  jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();jumpHeld=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>jumpBtn.addEventListener(ev,()=>{jumpHeld=false}))}
 
@@ -34,6 +36,7 @@ function petImg(type,worn,level){
  X().drawPet(x,type,64*s,112*s,s,worn,level);
  const id=x.getImageData(0,0,w,h),d=id.data;for(let i=0;i<d.length;i+=4)if(d[i]===119&&d[i+1]===152&&d[i+2]===138)d[i+3]=0;x.putImageData(id,0,0);
  if(petCache.size>40)petCache.clear();petCache.set(key,c);return c}
+function drawInitialSword(wx,wy,face){if(document.querySelector('#plAdventureHud .plSlot.active')?.dataset.slot!=='1')return;ctx.save();ctx.translate(Math.round(wx*sc-OX),Math.round((wy-34)*sc-OY));if(face<0)ctx.scale(-1,1);ctx.fillStyle='#dcecff';ctx.fillRect(10,-13,3,17);ctx.fillStyle='#8bc8ff';ctx.fillRect(11,-14,2,14);ctx.fillStyle='#f7e4a0';ctx.fillRect(7,2,9,3);ctx.fillStyle='#795234';ctx.fillRect(10,5,3,7);ctx.restore()}
 function drawPet(type,worn,level,wx,wy,face,alpha,label,moving,now,self){
  const s=tileDev/64,img=petImg(type,worn||[],level||1);
  ctx.save();ctx.globalAlpha=.3*(alpha===undefined?1:alpha);ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(wx,wy-1,13,4.5,0,0,7);ctx.fill();ctx.restore();
@@ -203,7 +206,7 @@ function drawSide(now,dt){
    if(Math.abs(p.dx-ox)>.05)p.face=p.dx>ox?1:-1;
    drawPet(p.pet,p.worn,p.level,p.dx,p.dy,p.face||1,undefined,p.name,p.mv,now,false);
   });
- drawPet(X().pet(),X().worn(),X().level(),P.x,P.y,P.face,undefined,'Você',P.mv&&!P.air,now,true);
+ drawPet(X().pet(),X().worn(),X().level(),P.x,P.y,P.face,undefined,'Você',P.mv&&!P.air,now,true);drawInitialSword(P.x,P.y,P.face);
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(150,235,255,.7)';
  for(let i=0;i<40;i++){const fx=((i*131+now*.012*(1+i%3)+cam.x*sc*.3)%cvs.width+cvs.width)%cvs.width,fy=((i*263-now*.01*(1+i%2))%cvs.height+cvs.height)%cvs.height;ctx.globalAlpha=.25+.35*Math.sin(now/400+i);ctx.fillRect(fx,fy,Math.max(1,dpr*1.5),Math.max(1,dpr*1.5))}ctx.globalAlpha=1;
  vignette()}
