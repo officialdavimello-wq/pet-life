@@ -17,17 +17,19 @@ function start(id){
  if(!api()||!Mp.DEFS[id])return;
  if(window.__plProgressBridge?.track)window.__plProgressBridge.track('explore_enter',{map:id});
  $('exploreModal').hidden=false;$('exploreModal').classList.add('exploration-active');mapId=id;visitSeed=window.__plOnline.exploreSeed?window.__plOnline.exploreSeed(id):0;if(!visitSeed)visitSeed=(Math.floor(Math.random()*2147483646)+1)>>>0;M=Mp.build(id,visitSeed);if(window.__plOnline.setExploreWorld)window.__plOnline.setExploreWorld(id,visitSeed);mode='top';trans=null;room=0;
- P.x=M.spawn[0]*T+16;P.y=(M.spawn[1]+1)*T-6;nearNpc=-1;P.face=1;P.vy=0;P.air=false;peers={};active=true;seenPoi={};lastTile=-1;banner=null;
+ P.x=M.spawn[0]*T+16;P.y=(M.spawn[1]+1)*T-6;nearNpc=-1;P.face=1;P.vy=0;P.air=false;peers={};active=true;window.PLEnemies?.start(M,mapId,visitSeed,P);seenPoi={};lastTile=-1;banner=null;
  $('exploreSelect').hidden=true;$('exploreGame').hidden=false;$('exploreMapTitle').textContent=M.def.name;const mapbar=$('exploreHint');if(mapbar&&M.def.subtitle)mapbar.textContent=M.def.subtitle;
  cvs=$('exploreCanvas');ctx=cvs.getContext('2d');cvs.style.touchAction='none';M.seen.getContext('2d').clearRect(0,0,M.W,M.H);
  fit();requestAnimationFrame(fit);setTimeout(fit,250);ensureJump();ensureAdventureHud();if(raf)cancelAnimationFrame(raf);lastT=performance.now();raf=requestAnimationFrame(loop)}
 function stop(){
  if(active&&window.__plOnline&&window.__plOnline.connected())window.__plOnline.sendExplore({map:'leave',x:0,y:0});
- active=false;if(window.__plOnline&&window.__plOnline.setExploreWorld)window.__plOnline.setExploreWorld('',0);if(raf)cancelAnimationFrame(raf);raf=0;$('exploreModal').hidden=true;$('exploreModal').classList.remove('exploration-active');keys={};touch={x:0,y:0};jumpHeld=false}
-function ensureAdventureHud(){if(document.getElementById('plAdventureHud'))return;const game=$('exploreGame');const hud=document.createElement('div');hud.id='plAdventureHud';hud.innerHTML='<button type="button" id="plExploreMissionBtn">📜 MISSÕES</button><div id="plExploreSlots"><button class="plSlot active" data-slot="1"><b>1</b><span>⚔</span><small>ESPADA</small></button><button class="plSlot" data-slot="2"><b>2</b><span>🏹</span><small>ARCO</small></button><button class="plSlot" data-slot="3"><b>3</b><span>🧪</span><small>POÇÃO</small></button><button class="plSlot" data-slot="4"><b>4</b><span>🍖</span><small>COMIDA</small></button><button class="plSlot" data-slot="5"><b>5</b><span>✦</span><small>ITEM</small></button></div><div id="plSlotMessage">Espada inicial equipada</div><div id="plCombatActions"><button id="plSlotUse">USAR ITEM</button><button id="plCombatOpen">⚔ COMBATE</button></div>';game.appendChild(hud);hud.querySelector('#plExploreMissionBtn').onclick=()=>window.PLQuests?.openMap?.(mapId);hud.querySelector('#plCombatOpen').onclick=()=>window.PLBattle?.open?.();hud.querySelector('#plSlotUse').onclick=()=>window.PLBattle?.useSelected?.();hud.querySelectorAll('.plSlot').forEach(b=>b.onclick=()=>{const i=+b.dataset.slot-1;window.PLBattle?.selectSlot?.(i);if(i===0){banner={t:performance.now(),text:'Espada inicial',sub:'⚔ EQUIPADA'};burst=performance.now()}});window.addEventListener('keydown',e=>{if(!active||e.repeat)return;if(['1','2','3','4','5'].includes(e.key)){window.PLBattle?.selectSlot?.(+e.key-1)}if(e.key===' '||e.key==='f'){if(!e.target.closest('input,textarea,button'))window.PLBattle?.attack?.()}});} 
+ active=false;window.PLEnemies?.stop();if(window.__plOnline&&window.__plOnline.setExploreWorld)window.__plOnline.setExploreWorld('',0);if(raf)cancelAnimationFrame(raf);raf=0;$('exploreModal').hidden=true;$('exploreModal').classList.remove('exploration-active');keys={};touch={x:0,y:0};jumpHeld=false}
+function ensureAdventureHud(){if(document.getElementById('plAdventureHud'))return;const game=$('exploreGame');const hud=document.createElement('div');hud.id='plAdventureHud';hud.innerHTML='<button type="button" id="plExploreMissionBtn">📜 MISSÕES</button><div id="plExploreSlots"><button class="plSlot active" data-slot="1"><b>1</b><span>⚔</span><small>ESPADA</small></button><button class="plSlot" data-slot="2"><b>2</b><span>🏹</span><small>ARCO</small></button><button class="plSlot" data-slot="3"><b>3</b><span>🧪</span><small>POÇÃO</small></button><button class="plSlot" data-slot="4"><b>4</b><span>🍖</span><small>COMIDA</small></button><button class="plSlot" data-slot="5"><b>5</b><span>✦</span><small>ITEM</small></button></div><div id="plSlotMessage">Espada inicial equipada</div><div id="plCombatActions"><button id="plSlotUse">USAR ITEM</button><button id="plCombatOpen">⚔ COMBATE</button></div>';game.appendChild(hud);fast(hud.querySelector('#plExploreMissionBtn'),()=>window.PLQuests?.openMap?.(mapId));fast(hud.querySelector('#plCombatOpen'),()=>window.PLBattle?.open?.());fast(hud.querySelector('#plSlotUse'),()=>{window.PLBattle?.useSelected?.();refreshAtk()});hud.querySelectorAll('.plSlot').forEach(b=>fast(b,()=>{const i=+b.dataset.slot-1;window.PLBattle?.selectSlot?.(i);if(i===0){banner={t:performance.now(),text:'Espada inicial',sub:'⚔ EQUIPADA'};burst=performance.now()}refreshAtk()}));window.addEventListener('keydown',e=>{if(!active||e.repeat)return;if(['1','2','3','4','5'].includes(e.key)){window.PLBattle?.selectSlot?.(+e.key-1)}if(e.key===' '||e.key==='f'){if(!e.target.closest('input,textarea,button'))window.PLBattle?.attack?.()}});} 
 
 function ensureJump(){if(jumpBtn)return;const a=document.querySelector('.explore-actions');if(!a)return;jumpBtn=document.createElement('button');jumpBtn.id='exploreJump';jumpBtn.type='button';jumpBtn.className='explore-interact explore-jump';jumpBtn.hidden=true;jumpBtn.innerHTML='<span>⤒</span><small>PULAR</small>';a.insertBefore(jumpBtn,a.firstChild);
- jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();jumpHeld=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>jumpBtn.addEventListener(ev,()=>{jumpHeld=false}))}
+ let jp=null;jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(jp!==null)return;jp=e.pointerId;try{jumpBtn.setPointerCapture(jp)}catch{}jumpHeld=true});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>jumpBtn.addEventListener(ev,e=>{if(e.pointerId!==jp)return;jp=null;jumpHeld=false}))}
+function fast(el,fn){if(!el)return;el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();fn(e)});el.addEventListener('click',e=>{if(e.detail===0)fn(e)})}
+function refreshAtk(){const b=document.getElementById('exploreAttack'),B=window.PLBattle;if(!b||!B||!B.getSlots)return;const s=B.getSlots()[B.getSelected()];b.querySelector('span').textContent=s?s.icon:'⚔';b.querySelector('small').textContent=s&&/Poção|Pão|Fruta|Elixir/.test(s.name)?'USAR':'ATACAR'}
 
 /* ---------- pets: cache em resolução inteira, sem a sombra clara embutida ---------- */
 function petImg(type,worn,level){
@@ -96,7 +98,7 @@ function drawTop(now,dt){
  const cl=X().claims(),ents=[];
  M.chests.forEach(c=>{const wx=c.x*T+16,wy=(c.y+1)*T-5;if(wx<cx-40||wx>cx+vw+40||wy<cy-40||wy>cy+vh+60)return;const found=cl.includes(claimKey(mapId,'b'+c.i)),d=Math.hypot(P.x-wx,P.y-wy),a=found?.92:Math.max(0,Math.min(1,(190-d)/70));if(a>0)ents.push({y:wy,k:'chest',c,wx,wy,found,a,d})});
  M.items.forEach(it=>{if(cl.includes(claimKey(mapId,'t'+it.i)))return;const wx=it.x*T+16,wy=it.y*T+24;if(wx<cx-30||wx>cx+vw+30||wy<cy-30||wy>cy+vh+40)return;ents.push({y:wy,k:'item',it,wx,wy})});
- if(window.PLQuests){window.PLQuests.draw(ctx,sc,OX,OY,now,mapId,M.W,M.H);}
+ if(window.PLQuests){window.PLQuests.draw(ctx,sc,OX,OY,now,mapId,M.W,M.H);}if(window.PLEnemies)window.PLEnemies.draw(ctx,sc,OX,OY,now);
  Object.values(peers).forEach(p=>{
    if(p.map!==mapId)return;
    if(p.dx===undefined){p.dx=p.x;p.dy=p.y;p.lastX=p.x;p.lastY=p.y;p.mv=false}
@@ -261,7 +263,7 @@ function loop(t){
  if(!active)return;if(!api()){stop();return}
  const dt=Math.min(.05,Math.max(.001,(t-lastT)/1000));lastT=t;if(Date.now()-lastCrazyExploreEvent>60000&&Math.random()<.012)triggerCrazyExploreEvent();if(crazyExploreEvent&&Date.now()>crazyEventEnd)crazyExploreEvent=null;
  if(trans){trans.a+=trans.dir*dt*3.4;if(trans.dir>0&&trans.a>=1){trans.a=1;trans.fn();trans.dir=-1}else if(trans.dir<0&&trans.a<=0)trans=null}
- if(mode==='side'){updateSide(dt);drawSide(t,dt)}else{updateTop(dt);drawTop(t,dt)}
+ if(mode==='side'){updateSide(dt);drawSide(t,dt)}else{updateTop(dt);if(!trans)window.PLEnemies?.update(dt,P,t);drawTop(t,dt);window.PLEnemies?.hud(ctx,cvs)}
  hud(t);
  if(trans){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(0,0,0,'+Math.max(0,Math.min(1,trans.a))+')';ctx.fillRect(0,0,cvs.width,cvs.height)}
  setHud();
@@ -273,15 +275,16 @@ function controls(){
  const pad=$('exploreJoystick'),knob=pad.querySelector('.joystick-knob');let pointer=null;
  const move=e=>{const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.34,len=Math.hypot(dx,dy),s=len>max?max/len:1;touch={x:Math.max(-1,Math.min(1,dx*s/max)),y:Math.max(-1,Math.min(1,dy*s/max))};knob.style.transform=`translate(${touch.x*max}px,${touch.y*max}px)`};
  const reset=()=>{pointer=null;touch={x:0,y:0};knob.style.transform='translate(0,0)'};
- pad.addEventListener('pointerdown',e=>{if(!active)return;e.preventDefault();pointer=e.pointerId;pad.setPointerCapture(pointer);move(e)});
- pad.addEventListener('pointermove',e=>{if(e.pointerId===pointer)move(e)});
- ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>pad.addEventListener(ev,reset));
- $('exploreOpenChest').addEventListener('click',interact);
+ pad.addEventListener('pointerdown',e=>{if(!active||pointer!==null)return;e.preventDefault();pointer=e.pointerId;try{pad.setPointerCapture(pointer)}catch{}move(e)});
+ pad.addEventListener('pointermove',e=>{if(e.pointerId===pointer){e.preventDefault();move(e)}});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>pad.addEventListener(ev,e=>{if(e.pointerId===pointer)reset()}));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){reset();keys={};jumpHeld=false}});
+ fast($('exploreOpenChest'),()=>{if(!$('exploreOpenChest').disabled)interact()});fast($('exploreAttack'),()=>{window.PLBattle?.action?.();refreshAtk()});
  if(window.ResizeObserver)new ResizeObserver(()=>{if(active)fit()}).observe($('exploreGame'));
  window.addEventListener('resize',()=>{if(active)fit()});window.addEventListener('orientationchange',()=>setTimeout(()=>{if(active)fit()},300))}
 $('openExplore').addEventListener('click',open);$('exploreClose').addEventListener('click',stop);$('exploreModal').addEventListener('click',e=>{if(e.target===$('exploreModal'))stop()});
 document.querySelectorAll('[data-map]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.map)));
-$('explorePassage').addEventListener('click',()=>mode==='side'?leaveSecret():enterSecret(nearPassage>=0?M.passages[nearPassage].room:0));$('exploreExit').addEventListener('click',stop);
+fast($('explorePassage'),()=>mode==='side'?leaveSecret():enterSecret(nearPassage>=0?M.passages[nearPassage].room:0));$('exploreExit').addEventListener('click',stop);
 window.addEventListener('petlife-explore',e=>{const p=e.detail;if(!p||p.id===window.__plOnline.id())return;if(p.map===mapId||p.map===mapId+':secret'||p.map===mapId+':secret2'){const o=peers[p.id];if(o){p.dx=o.dx;p.dy=o.dy;p.face=o.face}peers[p.id]=p}else delete peers[p.id]});
 window.addEventListener('petlife-explore-left',e=>{if(e.detail)delete peers[e.detail]});
 window.addEventListener('petlife-room-joined',()=>{if(window.__plPendingInviteMap){const m=window.__plPendingInviteMap;window.__plPendingInviteMap='';start(m)}});

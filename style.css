@@ -744,3 +744,23 @@ main{padding-top:20px}
 #plSlotMessage{color:#fff;font-size:10px;font-weight:800;text-shadow:0 2px 3px #000;background:#10251fb8;border-radius:8px;padding:4px 8px}
 @media(max-width:650px){#plAdventureHud{bottom:max(10px,env(safe-area-inset-bottom));left:50%;gap:4px}#plExploreSlots{gap:3px;padding:4px}.plSlot{width:41px;height:48px}#plSlotMessage{font-size:9px}.explore-hud{bottom:72px}}
 #plCombatActions{display:flex;gap:6px}#plCombatActions button,#plExploreMissionBtn{border:1px solid #ffffff50;border-radius:9px;padding:6px 10px;background:#183b35;color:#fff;font-weight:900;font-size:10px;text-shadow:0 1px 2px #000}#plCombatActions button:active{transform:scale(.96)}
+
+/* v8.45 — multitouch: botão redondo de ataque/uso de item e entradas independentes */
+.explore-actions{display:grid;grid-template-columns:auto auto;align-items:end;justify-items:end;gap:8px}
+.explore-actions .explore-jump{grid-row:1;grid-column:1}
+.explore-actions #explorePassage{grid-row:1;grid-column:1/3}
+.explore-actions .explore-interact:not(.explore-jump){grid-row:2;grid-column:1}
+.explore-actions .explore-attack{grid-row:2;grid-column:2;width:80px;height:80px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#fff;border:3px solid #ffd9d0;background:linear-gradient(145deg,#ff8a6b,#d8402f 65%,#a22418);box-shadow:0 5px 0 #6d1a12,0 9px 20px #0005}
+.explore-attack span{font-size:32px;line-height:1}.explore-attack small{font-size:9px;font-weight:900;letter-spacing:.5px}
+.explore-attack:active{transform:translateY(3px);box-shadow:0 2px 0 #6d1a12}
+.explore-hud,.explore-hud button,.explore-joystick,#plAdventureHud,#plAdventureHud button,#exploreGame{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#battleInventoryModal{z-index:10050}
+@media(max-width:650px),(max-height:430px){.explore-actions{gap:6px}.explore-actions .explore-interact:not(.explore-jump){width:68px;height:68px}.explore-actions .explore-jump{width:68px;height:68px}.explore-actions .explore-attack{width:68px;height:68px}.explore-attack span{font-size:26px}}
+/* v8.45 — combate ao vivo sobre a exploração: não bloqueia joystick nem botões */
+#battleInventoryModal.live{background:transparent;backdrop-filter:none;pointer-events:none;place-items:start end;padding:8px}
+#battleInventoryModal.live .modalbox{pointer-events:auto;width:min(300px,52vw);max-width:300px;padding:8px 10px;background:#102b25ee;color:#fff;border:2px solid #ffffff55;border-radius:14px;font-size:12px}
+#battleInventoryModal.live .modalbox>*:not(#invStatus):not(#battleFight){display:none!important}
+#battleInventoryModal.live #battleFight p:not(#enemyHealth):not(#combatLog){display:none}
+#battleInventoryModal.live #battleFight section{border:0!important;padding:4px!important}
+#battleInventoryModal.live #battleFight h3{margin:2px 0;font-size:14px}
+#battleInventoryModal.live #battleFight button{touch-action:none;padding:6px 8px;font-size:12px}
