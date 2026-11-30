@@ -764,3 +764,15 @@ main{padding-top:20px}
 #battleInventoryModal.live #battleFight section{border:0!important;padding:4px!important}
 #battleInventoryModal.live #battleFight h3{margin:2px 0;font-size:14px}
 #battleInventoryModal.live #battleFight button{touch-action:none;padding:6px 8px;font-size:12px}
+
+/* V8.45.1 — seletor de pets no quarto */
+.stagewrap{position:relative}
+#petSwitchBtn{position:absolute;z-index:5;right:10px;top:10px;padding:8px 12px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:#174f43;color:#fff;font-weight:800;box-shadow:0 3px 12px #0005}
+#petSwitchPanel{position:absolute;z-index:8;right:10px;top:52px;display:grid;gap:6px;max-width:min(220px,70%);padding:8px;border-radius:14px;background:#173b34;border:1px solid #8ac9a9;box-shadow:0 8px 24px #0007}
+#petSwitchPanel[hidden]{display:none}
+#petSwitchPanel .pet-switch-option{padding:9px 12px;text-align:left;border-radius:9px;background:#f4fff7;color:#173b34;font-weight:700}
+#petSwitchPanel .pet-switch-option:disabled{opacity:.55}
+#forgotPassword{margin-top:6px}
+#resetPasswordBox{margin-top:10px;padding:10px;border:1px solid #9bcbb1;border-radius:12px}
+#resetPasswordBox[hidden]{display:none}
+#invPending{margin:8px 0;padding:8px;border:1px dashed #b89b55;border-radius:10px}

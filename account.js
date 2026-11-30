@@ -103,6 +103,34 @@ async function sync(user){
  }else{localStorage.setItem(OWN,uid);authSay("Conectado como "+email+". Escolha seu pet para começar!")}
  await profile();
 }
+async function sendPasswordRecovery(){
+ const c=client(),mail=$("email").value.trim();
+ if(!c){authSay("Não consegui carregar o Supabase.");return}
+ if(!mail){authSay("Digite o e-mail da conta para receber o link de recuperação.");$("email").focus();return}
+ authSay("Enviando link de recuperação...");
+ try{
+  const redirectTo=location.origin+location.pathname;
+  const r=await c.auth.resetPasswordForEmail(mail,{redirectTo});
+  if(r.error){authSay(friendly(r.error));return}
+  authSay("Se esse e-mail estiver cadastrado, enviaremos um link para criar uma nova senha. Confira também o spam.");
+ }catch(e){authSay(friendly(e))}
+}
+async function completePasswordRecovery(){
+ const c=client(),pw=$("resetPass").value,pw2=$("resetPassConfirm").value;
+ if(!c)return authSay("Não consegui carregar o Supabase.");
+ if(pw.length<6)return authSay("A nova senha precisa ter pelo menos 6 caracteres.");
+ if(pw!==pw2)return authSay("As senhas não são iguais.");
+ $("saveNewPassword").disabled=true;authSay("Atualizando senha...");
+ try{
+  const r=await c.auth.updateUser({password:pw});
+  if(r.error){authSay(friendly(r.error));return}
+  $("resetPass").value=$("resetPassConfirm").value="";
+  $("resetPasswordBox").hidden=true;
+  authSay("Senha atualizada. Você já pode entrar com a nova senha.");
+  if(r.data&&r.data.user)await sync(r.data.user);
+ }catch(e){authSay(friendly(e))}
+ finally{$("saveNewPassword").disabled=false}
+}
 async function enter(kind){
  const c=client();
  if(!c){authSay("Não consegui carregar o Supabase. Confira o config.js e o supabase.js.");return}
@@ -213,8 +241,20 @@ $("boardModal").addEventListener("click",e=>{if(e.target===$("boardModal"))$("bo
 const _save=save;save=function(){if(data)data._savedAt=Date.now();_save();schedule()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&uid)push()});
 $("login").onclick=()=>enter("in");$("signup").onclick=()=>enter("up");$("logout").onclick=logout;
+$("forgotPassword").onclick=sendPasswordRecovery;
+$("saveNewPassword").onclick=completePasswordRecovery;
+$("cancelPasswordRecovery").onclick=()=>{$("resetPasswordBox").hidden=true;$("authForm").hidden=false;authSay("Recuperação cancelada.")};
 (async()=>{
  const c=client();if(!c)return;
- try{const r=await c.auth.getSession();if(r.data&&r.data.session)sync(r.data.session.user)}catch(e){}
+ try{
+  c.auth.onAuthStateChange((event,session)=>{
+   if(event==="PASSWORD_RECOVERY"){
+    $("modal").hidden=false;$("authForm").hidden=true;$("authOn").hidden=true;
+    $("resetPasswordBox").hidden=false;
+    authSay("Link confirmado. Digite sua nova senha abaixo.");
+   }
+  });
+  const r=await c.auth.getSession();if(r.data&&r.data.session)sync(r.data.session.user)
+ }catch(e){}
 })();
 })();
