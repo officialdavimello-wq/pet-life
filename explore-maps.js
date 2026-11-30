@@ -215,13 +215,37 @@ function makeCave(M,B,S,R,def){
 /* ---------- Acabamento: alcançabilidade, ajuste de posições, índices ---------- */
 function finish(M,B,def){
  const W=M.W,H=M.H,I=B.I,reach=new Uint8Array(W*H),q=[];
- let sx=def.spawn[0],sy=def.spawn[1];
- if(M.sol[I(sx,sy)]){outer:for(let r=1;r<8;r++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(B.inb(sx+x,sy+y)&&!M.sol[I(sx+x,sy+y)]){sx+=x;sy+=y;break outer}}
+ // A posição precisa comportar a caixa de colisão inteira do pet, não apenas um tile vazio.
+ const standable=(tx,ty)=>{
+  const px=tx*T+16,py=(ty+1)*T-6;
+  return [[px-9,py-6],[px+9,py-6],[px-9,py+1],[px+9,py+1],[px,py-3]].every(([x,y])=>{
+   const cx=Math.floor(x/T),cy=Math.floor(y/T);
+   return B.inb(cx,cy)&&!M.sol[I(cx,cy)];
+  });
+ };
+ const nearestSafe=(tx,ty,onlyReach=false)=>{
+  let best=null,bd=Infinity;
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+   const i=I(x,y);if(!standable(x,y)||(onlyReach&&!reach[i]))continue;
+   const d=(x-tx)*(x-tx)+(y-ty)*(y-ty);
+   if(d<bd){bd=d;best=[x,y]}
+  }
+  return best;
+ };
+ const spawn=nearestSafe(def.spawn[0],def.spawn[1]);
+ const sx=spawn?spawn[0]:Math.max(1,Math.min(W-2,def.spawn[0])),sy=spawn?spawn[1]:Math.max(1,Math.min(H-2,def.spawn[1]));
+ // Última proteção: se o mapa vier sem ponto livre, abre uma pequena área segura no spawn.
+ if(!spawn){for(let y=sy-1;y<=sy+1;y++)for(let x=sx-1;x<=sx+1;x++)if(B.inb(x,y))M.sol[I(x,y)]=0;}
  M.spawn=[sx,sy];reach[I(sx,sy)]=1;q.push([sx,sy]);
- for(let h=0;h<q.length;h++){const[x,y]=q[h];[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const nx=x+d[0],ny=y+d[1];if(B.inb(nx,ny)&&!reach[I(nx,ny)]&&!M.sol[I(nx,ny)]){reach[I(nx,ny)]=1;q.push([nx,ny])}})}
+ for(let h=0;h<q.length;h++){const[x,y]=q[h];[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const nx=x+d[0],ny=y+d[1],ni=I(nx,ny);if(B.inb(nx,ny)&&!reach[ni]&&standable(nx,ny)){reach[ni]=1;q.push([nx,ny])}})}
  M.reach=reach;
- const snap=o=>{if(reach[I(o.x,o.y)])return;let best=null,bd=1e9;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(reach[I(x,y)]){const d=Math.hypot(x-o.x,y-o.y);if(d<bd){bd=d;best=[x,y]}}if(best){o.x=best[0];o.y=best[1]}};
- M.passages.forEach(ps=>{const o={x:Math.floor(ps.x/T),y:Math.floor(ps.y/T)};snap(o);ps.x=o.x*T+16;ps.y=o.y*T+16});M.chests.forEach(snap);M.items.forEach(snap);M.pois.forEach(p=>snap(p));
+ const snap=o=>{if(B.inb(o.x,o.y)&&reach[I(o.x,o.y)])return;const best=nearestSafe(o.x,o.y,true);if(best){o.x=best[0];o.y=best[1]}};
+ M.passages.forEach(ps=>{
+  const target={x:Math.floor(ps.x/T),y:Math.floor(ps.y/T)};snap(target);
+  ps.tileX=target.x;ps.tileY=target.y;ps.x=target.x*T+16;ps.y=(target.y+1)*T-6;
+  ps.exitX=ps.x;ps.exitY=ps.y;
+ });
+ M.chests.forEach(snap);M.items.forEach(snap);M.pois.forEach(p=>snap(p));
  M.props.sort((a,b)=>a.y-b.y);
  M.rows=[];for(let i=0;i<H+12;i++)M.rows.push([]);
  M.props.forEach(p=>{const r=Math.max(0,Math.min(H+11,Math.floor(p.y/T)));M.rows[r].push(p)});

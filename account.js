@@ -28,12 +28,11 @@ function norm(s){
  const cd={};for(const k in cooldown)cd[k]=n(s.cooldowns&&s.cooldowns[k],0,9e15,0);
  const boosts={luckUntil:n(s.boosts&&s.boosts.luckUntil,0,9e15,0)};
  const day=(()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();
- const ms=s.missions&&s.missions.day===day?s.missions:{day,counts:{},claimed:[]};const counts={};for(const k of ["feed","play","cuddle","water","bath","sleep"])counts[k]=n(ms.counts&&ms.counts[k],0,999,0);
- const missionIds=["feed_once","feed_twice","play_once","play_twice","cuddle_once","cuddle_twice","water_once","bath_once","sleep_once"];
+ const missions=s.missions&&typeof s.missions==="object"?s.missions:{cycle:missionCycle(),tasks:makeMissionTasks(missionCycle()),counts:{},claimed:[]};
  const dailyReward={nextAt:n(s.dailyReward&&s.dailyReward.nextAt,0,9e15,0),lastId:String(s.dailyReward&&s.dailyReward.lastId||"").slice(0,40),lastLabel:String(s.dailyReward&&s.dailyReward.lastLabel||"").slice(0,60)};
  const mgDay=day;const mg=s.minigames&&s.minigames.date===mgDay?s.minigames:{date:mgDay,played:0,coinsEarned:0};const minigames={date:mgDay,played:n(mg.played,0,5,0),coinsEarned:n(mg.coinsEarned,0,1e6,0)};
- const personalityStats={};for(const k of ["play","cuddle","feed","sleep"])personalityStats[k]=n(s.personalityStats&&s.personalityStats[k],0,1e6,0);const exploreClaims=Array.isArray(s.exploreClaims)?[...new Set(s.exploreClaims)].filter(k=>/^(floresta|ilha|caverna):[ci][0-4]$/.test(k)).slice(-100):[];const weeklyEventClaims=Array.isArray(s.weeklyEventClaims)?s.weeklyEventClaims.filter(x=>/^\d{4}-\d{2}-\d{2}-\d+$/.test(x)).slice(-24):[];
- return{personalityStats,weeklyEventClaims,exploreClaims,dailyReward,minigames,pet:s.pet,gender:["macho","femea"].includes(s.gender)?s.gender:"macho",accessories:accessoriesOwned,toys:toysOwned,houses:housesOwned,house:housesOwned.includes(s.house)?s.house:"",toyCooldowns,boosts,missions:{day,counts,claimed:Array.isArray(ms.claimed)?ms.claimed.filter(k=>missionIds.includes(k)):[]},petName:String(s.petName||pets[s.pet].name).trim().slice(0,18)||pets[s.pet].name,petAge:String(s.petAge||"6 meses"),level:n(s.level,1,9999,1),xp:n(s.xp,0,99,0),coins:n(s.coins,0,1e9,0),hunger:n(s.hunger,0,100,80),happy:n(s.happy,0,100,80),energy:n(s.energy,0,100,80),thirst:n(s.thirst,0,100,80),careUpdatedAt:n(s.careUpdatedAt,0,9e15,Date.now()),careTimes:(()=>{const t=s.careTimes||{},d=s.careUpdatedAt||Date.now();return{hunger:n(t.hunger,0,9e15,d),thirst:n(t.thirst,0,9e15,d),happy:n(t.happy,0,9e15,d),energy:n(t.energy,0,9e15,d)}})(),cooldowns:cd,inv,own,worn};
+ const personalityStats={};for(const k of ["play","cuddle","feed","sleep"])personalityStats[k]=n(s.personalityStats&&s.personalityStats[k],0,1e6,0);const exploreClaims=Array.isArray(s.exploreClaims)?[...new Set(s.exploreClaims)].filter(k=>/^(floresta|ilha|caverna):([ci][0-4]|[bt]\d{1,2}|d\d{1,2}|s\d{1,2})$/.test(k)).slice(-300):[];const weeklyEventClaims=Array.isArray(s.weeklyEventClaims)?s.weeklyEventClaims.filter(x=>/^\d{4}-\d{2}-\d{2}-\d+$/.test(x)).slice(-24):[];
+ return{...s,personalityStats,weeklyEventClaims,exploreClaims,dailyReward,minigames,missions,pet:s.pet,gender:["macho","femea"].includes(s.gender)?s.gender:"macho",accessories:accessoriesOwned,toys:toysOwned,houses:housesOwned,house:housesOwned.includes(s.house)?s.house:"",toyCooldowns,boosts,petName:String(s.petName||pets[s.pet].name).trim().slice(0,18)||pets[s.pet].name,petAge:String(s.petAge||"6 meses"),level:n(s.level,1,9999,1),xp:n(s.xp,0,99,0),coins:n(s.coins,0,1e9,0),hunger:n(s.hunger,0,100,80),happy:n(s.happy,0,100,80),energy:n(s.energy,0,100,80),thirst:n(s.thirst,0,100,80),careUpdatedAt:n(s.careUpdatedAt,0,9e15,Date.now()),careTimes:(()=>{const t=s.careTimes||{},d=s.careUpdatedAt||Date.now();return{hunger:n(t.hunger,0,9e15,d),thirst:n(t.thirst,0,9e15,d),happy:n(t.happy,0,9e15,d),energy:n(t.energy,0,9e15,d)}})(),cooldowns:cd,inv,own,worn};
 }
 function friendly(e){
  const m=String((e&&e.message)||e||"");
@@ -57,6 +56,7 @@ function stamp(){const d=new Date();authSay("Conectado como "+email+" · salvo �
 async function push(){
  clearTimeout(timer);
  if(!uid||!data)return true;
+ data._savedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(data));
  const r=await sb.from(TABLE).upsert({user_id:uid,nick:($("nick").value||"").trim().slice(0,14),save:data,updated_at:new Date().toISOString()},{onConflict:"user_id"});
  if(r.error){fail(r.error);return false}
  localStorage.setItem(OWN,uid);stamp();return true;
@@ -83,10 +83,13 @@ async function sync(user){
   localStorage.removeItem(KEY);localStorage.removeItem(OWN);data=null;
   $("game").hidden=true;$("select").hidden=false;
  }
- const r=await sb.from(TABLE).select("save,nick").eq("user_id",uid).maybeSingle();
+ const r=await sb.from(TABLE).select("save,nick,updated_at").eq("user_id",uid).maybeSingle();
  if(r.error){fail(r.error);return}
  const cloud=r.data?norm(r.data.save):null;
- if(cloud&&(!data||score(cloud)>=score(data))){adopt(cloud,r.data.nick);stamp();notice("Progresso carregado da nuvem.")}
+ const cloudTime=r.data?(Date.parse(r.data.updated_at)||Number(cloud&&cloud._savedAt)||0):0;
+ const localTime=Number(data&&data._savedAt)||0;
+ const cloudWins=cloud&&(!data||score(cloud)>score(data)||(score(cloud)===score(data)&&cloudTime>=localTime));
+ if(cloudWins){adopt(cloud,r.data.nick);stamp();notice("Progresso carregado da nuvem.")}
  else if(data){
   if(await push())notice(cloud?"O progresso deste aparelho estava mais avançado e foi para a nuvem.":"Progresso enviado para a nuvem.");
  }else{localStorage.setItem(OWN,uid);authSay("Conectado como "+email+". Escolha seu pet para começar!")}
@@ -199,7 +202,7 @@ $("openBoard").onclick=openBoard;
 $("boardClose").onclick=()=>$("boardModal").hidden=true;
 $("boardModal").addEventListener("click",e=>{if(e.target===$("boardModal"))$("boardModal").hidden=true});
 
-const _save=save;save=function(){_save();schedule()};
+const _save=save;save=function(){if(data)data._savedAt=Date.now();_save();schedule()};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&uid)push()});
 $("login").onclick=()=>enter("in");$("signup").onclick=()=>enter("up");$("logout").onclick=logout;
 (async()=>{

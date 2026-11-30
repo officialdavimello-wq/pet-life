@@ -214,8 +214,8 @@ function leaveSecret(){
   fadeTo(()=>{
     mode='top';
     const fallback=M.spawn||[2,2];
-    P.x=passage&&Number.isFinite(passage.x)?passage.x:fallback[0]*T+16;
-    P.y=passage&&Number.isFinite(passage.y)?passage.y+30:(fallback[1]+1)*T-6;
+    P.x=passage&&Number.isFinite(passage.exitX)?passage.exitX:fallback[0]*T+16;
+    P.y=passage&&Number.isFinite(passage.exitY)?passage.exitY:(fallback[1]+1)*T-6;
     P.vy=0;P.air=false;P.mv=0;sideChest=-1;sideExit=false;
     nearChest=-1;nearPassage=-1;camInit=true;
     $('exploreMapTitle').textContent=M.def.name;
