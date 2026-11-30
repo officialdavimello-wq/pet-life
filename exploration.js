@@ -3,7 +3,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),Art=window.PLArt,Mp=window.PLExploreMaps,T=32,A=2,hash=Mp.hash,claimKey=(m,t)=>m+':'+visitSeed+':'+t;
 let active=false,mapId='',visitSeed=0,M=null,cvs=null,ctx=null,raf=0,lastSend=0,lastT=0,peers={},keys={},touch={x:0,y:0},mode='top',trans=null,camInit=true;
-let nearChest=-1,nearPassage=-1,nearNpc=-1,room=0,burst=0,sideChest=-1,sideExit=false,banner=null,seenPoi={},dpr=1,cw=0,ch=0,tileDev=64,sc=2,OX=0,OY=0,hintTxt='',lastTile=-1,jumpHeld=false,portalAct=.3,jumpBtn=null;
+let crazyExploreEvent=null,lastCrazyExploreEvent=0,crazyEventEnd=0;let nearChest=-1,nearPassage=-1,nearNpc=-1,room=0,burst=0,sideChest=-1,sideExit=false,banner=null,seenPoi={},dpr=1,cw=0,ch=0,tileDev=64,sc=2,OX=0,OY=0,hintTxt='',lastTile=-1,jumpHeld=false,portalAct=.3,jumpBtn=null;
 const cam={x:0,y:0},P={x:0,y:0,face:1,mv:0,vy:0,air:false},SP=118,petCache=new Map(),glowC={},lc=document.createElement('canvas');
 const api=()=>window.__plOnline&&window.__plOnline.connected()&&window.__plExploreAPI&&window.__plExploreAPI.ready();
 const X=()=>window.__plExploreAPI;
@@ -247,9 +247,16 @@ function setHud(){
  ob.disabled=side?(sideChest<0&&!sideExit):(nearChest<0&&nearPassage<0&&nearNpc<0);
  const h=side?(sideChest>=0?'Tesouro secreto! Toque em ABRIR BAÚ.':'Pule pelas plataformas e encontre os '+M.sides[room].chests.length+' tesouros.'):nearNpc>=0?'Um explorador quer falar! Pressione E ou INTERAGIR.':nearChest>=0?'Baú encontrado! Toque em ABRIR BAÚ.':nearPassage>=0?'Passagem secreta! Toque em entrar ou pressione E.':'Explore o mapa: baús escondidos, itens e passagens secretas.';
  if(h!==hintTxt){hintTxt=h;$('exploreHint').textContent=h}}
+function exploreEventWindow(now=new Date()){return now.getDay()===6&&now.getHours()===12}
+function triggerCrazyExploreEvent(){
+ if(!exploreEventWindow())return;
+ const rarityRoll=Math.random(),tier=rarityRoll<.000001?"ULTRA SINGULAR":rarityRoll<.001?"LENDÁRIO":rarityRoll<.02?"ÉPICO":rarityRoll<.12?"RARO":"MALUCO";
+ const names=["Gravidade de gelatina","Chuva de baús","Chefão dimensional","Corrida dos pets","Portal de moedas","Invasão de clones","Cristais vivos","Meteoros amigáveis","Caça ao tesouro turbo","Reino invertido","Pet gigante","Festa dos NPCs","Fenda temporal","Festival de relíquias","Modo caos"];
+ const n=names[Math.floor(Math.random()*names.length)],bonus=tier==="ULTRA SINGULAR"?1000000:tier==="LENDÁRIO"?10000:tier==="ÉPICO"?2000:tier==="RARO"?500:100;crazyExploreEvent={name:n,tier,bonus};crazyEventEnd=Date.now()+45000;lastCrazyExploreEvent=Date.now();if(window.__plExploreAPI)window.__plExploreAPI.coins(bonus);$('exploreReward').textContent="🎉 EVENTO "+tier+": "+n+"! Bônus de "+bonus+" moedas!";
+}
 function loop(t){
  if(!active)return;if(!api()){stop();return}
- const dt=Math.min(.05,Math.max(.001,(t-lastT)/1000));lastT=t;
+ const dt=Math.min(.05,Math.max(.001,(t-lastT)/1000));lastT=t;if(Date.now()-lastCrazyExploreEvent>60000&&Math.random()<.012)triggerCrazyExploreEvent();if(crazyExploreEvent&&Date.now()>crazyEventEnd)crazyExploreEvent=null;
  if(trans){trans.a+=trans.dir*dt*3.4;if(trans.dir>0&&trans.a>=1){trans.a=1;trans.fn();trans.dir=-1}else if(trans.dir<0&&trans.a<=0)trans=null}
  if(mode==='side'){updateSide(dt);drawSide(t,dt)}else{updateTop(dt);drawTop(t,dt)}
  hud(t);

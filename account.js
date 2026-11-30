@@ -32,7 +32,7 @@ function norm(s){
  const dailyReward={nextAt:n(s.dailyReward&&s.dailyReward.nextAt,0,9e15,0),lastId:String(s.dailyReward&&s.dailyReward.lastId||"").slice(0,40),lastLabel:String(s.dailyReward&&s.dailyReward.lastLabel||"").slice(0,60)};
  const mgDay=day;const mg=s.minigames&&s.minigames.date===mgDay?s.minigames:{date:mgDay,played:0,coinsEarned:0};const minigames={date:mgDay,played:n(mg.played,0,5,0),coinsEarned:n(mg.coinsEarned,0,1e6,0)};
  const personalityStats={};for(const k of ["play","cuddle","feed","sleep"])personalityStats[k]=n(s.personalityStats&&s.personalityStats[k],0,1e6,0);const exploreClaims=Array.isArray(s.exploreClaims)?[...new Set(s.exploreClaims)].filter(k=>/^(floresta|ilha|caverna):(?:\d{1,10}:)?([ci][0-4]|[bt]\d{1,2}|d\d{1,2}|s\d{1,2})$/.test(k)).slice(-300):[];const weeklyEventClaims=Array.isArray(s.weeklyEventClaims)?s.weeklyEventClaims.filter(x=>/^\d{4}-\d{2}-\d{2}-\d+$/.test(x)).slice(-24):[];
- return{...s,unlockedPets:Array.isArray(s.unlockedPets)?[...new Set(s.unlockedPets)].filter(k=>has(pets,k)):[],personalityStats,weeklyEventClaims,exploreClaims,dailyReward,minigames,missions,pet:s.pet,gender:["macho","femea"].includes(s.gender)?s.gender:"macho",accessories:accessoriesOwned,toys:toysOwned,houses:housesOwned,house:housesOwned.includes(s.house)?s.house:"",toyCooldowns,boosts,petName:String(s.petName||pets[s.pet].name).trim().slice(0,18)||pets[s.pet].name,petAge:String(s.petAge||"6 meses"),level:n(s.level,1,9999,1),xp:n(s.xp,0,99,0),coins:n(s.coins,0,1e9,0),hunger:n(s.hunger,0,100,80),happy:n(s.happy,0,100,80),energy:n(s.energy,0,100,80),thirst:n(s.thirst,0,100,80),careUpdatedAt:n(s.careUpdatedAt,0,9e15,Date.now()),careTimes:(()=>{const t=s.careTimes||{},d=s.careUpdatedAt||Date.now();return{hunger:n(t.hunger,0,9e15,d),thirst:n(t.thirst,0,9e15,d),happy:n(t.happy,0,9e15,d),energy:n(t.energy,0,9e15,d)}})(),cooldowns:cd,inv,own,worn};
+ return{...s,unlockedPets:Array.isArray(s.unlockedPets)?[...new Set(s.unlockedPets)].filter(k=>has(pets,k)):[],personalityStats,weeklyEventClaims,exploreClaims,dailyReward,minigames,missions,pet:s.pet,gender:["macho","femea"].includes(s.gender)?s.gender:"macho",accessories:accessoriesOwned,toys:toysOwned,houses:housesOwned,house:housesOwned.includes(s.house)?s.house:"",toyCooldowns,boosts,petName:String(s.petName||pets[s.pet].name).trim().slice(0,18)||pets[s.pet].name,petAge:String(s.petAge||"6 meses"),level:n(s.level,1,10000,1),xp:n(s.xp,0,99,0),coins:n(s.coins,0,1e9,0),hunger:n(s.hunger,0,100,80),happy:n(s.happy,0,100,80),energy:n(s.energy,0,100,80),thirst:n(s.thirst,0,100,80),careUpdatedAt:n(s.careUpdatedAt,0,9e15,Date.now()),careTimes:(()=>{const t=s.careTimes||{},d=s.careUpdatedAt||Date.now();return{hunger:n(t.hunger,0,9e15,d),thirst:n(t.thirst,0,9e15,d),happy:n(t.happy,0,9e15,d),energy:n(t.energy,0,9e15,d)}})(),cooldowns:cd,inv,own,worn};
 }
 function friendly(e){
  const m=String((e&&e.message)||e||"");
@@ -193,12 +193,12 @@ async function openBoard(){
   const el=boardCard("step p"+(i+1),x),pos=document.createElement("em"),nm=document.createElement("b"),sm=document.createElement("small"),dt=document.createElement("small");
   pos.textContent=(i+1)+"º";nm.textContent=String(x.nickname);
   sm.textContent=petLabel(x.pet)+" · Nv "+x.level;dt.textContent="Conta: "+brDate(x.created_at);
-  el.append(pos,nm,sm,dt);pod.append(el);
+  el.append(pos,nm,sm,dt);if(x.profile_description){const desc=document.createElement("small");desc.textContent=x.profile_description;desc.style.color=x.description_color||"#fff";desc.style.fontWeight="900";el.append(desc)}pod.append(el);
  });
  rows.slice(3).forEach(x=>{
   const el=boardCard("brow",x),a=document.createElement("span"),b=document.createElement("span"),c=document.createElement("span");
   a.textContent=x.rank+"º";
-  b.textContent=String(x.nickname);const s1=document.createElement("small");s1.textContent=petLabel(x.pet)+" · Conta: "+brDate(x.created_at);b.append(s1);
+  b.textContent=String(x.nickname);const s1=document.createElement("small");s1.textContent=petLabel(x.pet)+" · Conta: "+brDate(x.created_at);b.append(s1);if(x.profile_description){const desc=document.createElement("small");desc.textContent=x.profile_description;desc.style.color=x.description_color||"#fff";desc.style.fontWeight="900";b.append(desc)}
   c.textContent="Nv "+x.level;
   el.append(a,b,c);lst.append(el);
  });
