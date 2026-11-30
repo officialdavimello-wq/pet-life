@@ -237,8 +237,17 @@ function finish(M,B,def){
  };
  const spawn=nearestSafe(def.spawn[0],def.spawn[1]);
  const sx=spawn?spawn[0]:Math.max(1,Math.min(W-2,def.spawn[0])),sy=spawn?spawn[1]:Math.max(1,Math.min(H-2,def.spawn[1]));
- // Última proteção: se o mapa vier sem ponto livre, abre uma pequena área segura no spawn.
- if(!spawn){for(let y=sy-1;y<=sy+1;y++)for(let x=sx-1;x<=sx+1;x++)if(B.inb(x,y))M.sol[I(x,y)]=0;}
+ // Última proteção: abrir uma área segura real, removendo árvores que sobreponham o spawn.
+ if(!spawn){
+  for(let y=sy-2;y<=sy+2;y++)for(let x=sx-2;x<=sx+2;x++)if(B.inb(x,y))M.sol[I(x,y)]=0;
+  const cx=sx*T+16,cy=(sy+1)*T-6,rx=2*T,ry=2*T;
+  M.props=M.props.filter(p=>{
+   if(p.k!=='tree'||!p.s||!p.s.w||!p.s.h)return true;
+   const overlaps=p.x+p.s.w/2+8>cx-rx&&p.x-p.s.w/2-8<cx+rx&&p.y+5>cy-ry&&p.y-p.s.h+8<cy+ry;
+   return !overlaps;
+  });
+  for(let y=sy-2;y<=sy+2;y++)for(let x=sx-2;x<=sx+2;x++)if(B.inb(x,y))M.sol[I(x,y)]=0;
+ }
  M.spawn=[sx,sy];reach[I(sx,sy)]=1;q.push([sx,sy]);
  for(let h=0;h<q.length;h++){const[x,y]=q[h];[[1,0],[-1,0],[0,1],[0,-1]].forEach(d=>{const nx=x+d[0],ny=y+d[1],ni=I(nx,ny);if(B.inb(nx,ny)&&!reach[ni]&&standable(nx,ny)){reach[ni]=1;q.push([nx,ny])}})}
  M.reach=reach;

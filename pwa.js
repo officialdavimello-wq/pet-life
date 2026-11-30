@@ -3,7 +3,10 @@
   const standaloneQuery = window.matchMedia('(display-mode: standalone)');
   let installPrompt = null;
 
+  const isNativeApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+
   const isInstalledApp = () =>
+    isNativeApp ||
     standaloneQuery.matches ||
     window.matchMedia('(display-mode: fullscreen)').matches ||
     window.navigator.standalone === true;
@@ -18,7 +21,7 @@
   standaloneQuery.addEventListener?.('change', updateInstallButton);
   window.addEventListener('pageshow', updateInstallButton);
 
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  if (!isNativeApp && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(error => {
         console.warn('Pet Life: não foi possível registrar o modo instalável.', error);
