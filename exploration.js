@@ -1,8 +1,8 @@
 /* Exploração cooperativa do Pet Life v8.34 — mundo 2D em pixel art. Exige sala online ativa.
    Render em resolução real do aparelho, escala uniforme (nunca estica), câmera com tiles inteiros. */
 (()=>{'use strict';
-const $=id=>document.getElementById(id),Art=window.PLArt,Mp=window.PLExploreMaps,T=32,A=2,hash=Mp.hash,claimKey=(m,t)=>m+':'+t;
-let active=false,mapId='',M=null,cvs=null,ctx=null,raf=0,lastSend=0,lastT=0,peers={},keys={},touch={x:0,y:0},mode='top',trans=null,camInit=true;
+const $=id=>document.getElementById(id),Art=window.PLArt,Mp=window.PLExploreMaps,T=32,A=2,hash=Mp.hash,claimKey=(m,t)=>m+':'+visitSeed+':'+t;
+let active=false,mapId='',visitSeed=0,M=null,cvs=null,ctx=null,raf=0,lastSend=0,lastT=0,peers={},keys={},touch={x:0,y:0},mode='top',trans=null,camInit=true;
 let nearChest=-1,nearPassage=-1,room=0,burst=0,sideChest=-1,sideExit=false,banner=null,seenPoi={},dpr=1,cw=0,ch=0,tileDev=64,sc=2,OX=0,OY=0,hintTxt='',lastTile=-1,jumpHeld=false,portalAct=.3,jumpBtn=null;
 const cam={x:0,y:0},P={x:0,y:0,face:1,mv:0,vy:0,air:false},SP=118,petCache=new Map(),glowC={},lc=document.createElement('canvas');
 const api=()=>window.__plOnline&&window.__plOnline.connected()&&window.__plExploreAPI&&window.__plExploreAPI.ready();
@@ -15,14 +15,15 @@ function fit(){
  tileDev=64*k;sc=tileDev/32;ctx.imageSmoothingEnabled=false;petCache.clear();lc.width=Math.ceil(cvs.width/4);lc.height=Math.ceil(cvs.height/4);camInit=true}
 function start(id){
  if(!api()||!Mp.DEFS[id])return;
- $('exploreModal').hidden=false;$('exploreModal').classList.add('exploration-active');mapId=id;M=Mp.build(id);mode='top';trans=null;room=0;
+ if(window.__plProgressBridge?.track)window.__plProgressBridge.track('explore_enter',{map:id});
+ $('exploreModal').hidden=false;$('exploreModal').classList.add('exploration-active');mapId=id;visitSeed=window.__plOnline.exploreSeed?window.__plOnline.exploreSeed(id):0;if(!visitSeed)visitSeed=(Math.floor(Math.random()*2147483646)+1)>>>0;M=Mp.build(id,visitSeed);if(window.__plOnline.setExploreWorld)window.__plOnline.setExploreWorld(id,visitSeed);mode='top';trans=null;room=0;
  P.x=M.spawn[0]*T+16;P.y=(M.spawn[1]+1)*T-6;P.face=1;P.vy=0;P.air=false;peers={};active=true;seenPoi={};lastTile=-1;banner=null;
  $('exploreSelect').hidden=true;$('exploreGame').hidden=false;$('exploreMapTitle').textContent=M.def.name;
  cvs=$('exploreCanvas');ctx=cvs.getContext('2d');cvs.style.touchAction='none';M.seen.getContext('2d').clearRect(0,0,M.W,M.H);
  fit();requestAnimationFrame(fit);setTimeout(fit,250);ensureJump();if(raf)cancelAnimationFrame(raf);lastT=performance.now();raf=requestAnimationFrame(loop)}
 function stop(){
  if(active&&window.__plOnline&&window.__plOnline.connected())window.__plOnline.sendExplore({map:'leave',x:0,y:0});
- active=false;if(raf)cancelAnimationFrame(raf);raf=0;$('exploreModal').hidden=true;$('exploreModal').classList.remove('exploration-active');keys={};touch={x:0,y:0};jumpHeld=false}
+ active=false;if(window.__plOnline&&window.__plOnline.setExploreWorld)window.__plOnline.setExploreWorld('',0);if(raf)cancelAnimationFrame(raf);raf=0;$('exploreModal').hidden=true;$('exploreModal').classList.remove('exploration-active');keys={};touch={x:0,y:0};jumpHeld=false}
 function ensureJump(){if(jumpBtn)return;const a=document.querySelector('.explore-actions');if(!a)return;jumpBtn=document.createElement('button');jumpBtn.id='exploreJump';jumpBtn.type='button';jumpBtn.className='explore-interact explore-jump';jumpBtn.hidden=true;jumpBtn.innerHTML='<span>⤒</span><small>PULAR</small>';a.insertBefore(jumpBtn,a.firstChild);
  jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();jumpHeld=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>jumpBtn.addEventListener(ev,()=>{jumpHeld=false}))}
 
@@ -190,22 +191,22 @@ function drawSide(now,dt){
  vignette()}
 
 /* ---------- recompensas e interação ---------- */
-const rewardForChest=i=>{const s=hash(mapId+':'+i+':petlife');return{coins:80+(s%171),item:['coroa','asas','coleira'][s%3]}};
-const SECRET={floresta:['coroaflores','unicornio'],ilha:['aureola','medalhao'],caverna:['asasdragao','lanterna']};
+const rewardForChest=i=>{const s=hash(mapId+':'+visitSeed+':'+i+':petlife');return{coins:80+(s%171),item:['coroa','asas','coleira'][s%3]}};
+const SECRET={floresta:['coroaflores','unicornio','brochefada','orelhasraposa','cajadofloral','borboletas','tiaralua','petalas'],ilha:['aureola','medalhao','perolamar','conchadourada','coralreal','barbatana','colarconchas','estrelaoceano'],caverna:['asasdragao','lanterna','chifrecristal','olhodragao','coroacristal','runaantiga','mascarapedra','cristalflutuante']};
 function luckyItem(chance){
  if(Math.random()>=chance)return null;
  const own=id=>X().owns(id),mine=(SECRET[mapId]||[]).filter(id=>!own(id)),others=Object.keys(SECRET).filter(k=>k!==mapId).flatMap(k=>SECRET[k]).filter(id=>!own(id)),pool=mine.length?mine:others;
  return pool.length?pool[Math.floor(Math.random()*pool.length)]:null}
 function legend(name){banner={t:performance.now(),text:name,sub:'✨ ITEM SECRETO LENDÁRIO!'};burst=performance.now()}
-function collectChest(){if(nearChest<0)return;const i=nearChest,key=claimKey(mapId,'b'+i);if(X().claims().includes(key))return;const r=rewardForChest(i),lucky=luckyItem(.08);X().claim(key);const got=X().reward(r.coins,lucky||r.item);
+function collectChest(){if(nearChest<0)return;const i=nearChest,key=claimKey(mapId,'b'+i);if(X().claims().includes(key))return;const r=rewardForChest(i),lucky=luckyItem(.12);X().claim(key);const got=X().reward(r.coins,lucky||r.item);
  if(lucky){legend(got);$('exploreReward').textContent='✨ SORTE INCRÍVEL! Item secreto lendário: '+got+'! +'+r.coins+' moedas. Ele não existe na loja!'}
  else $('exploreReward').textContent=got?'Baú aberto! +'+r.coins+' moedas e acessório '+got+'!':'Baú aberto! +'+r.coins+' moedas. Você já tinha os acessórios disponíveis.'}
 function collectSideChest(){if(mode!=='side'||sideChest<0)return;const i=sideChest,g=room*4+i,key=claimKey(mapId,'s'+g);if(X().claims().includes(key))return;
- const r=room===0?[['cristal',180],['amuleto',240],['estrela',320],['cristal',150]][i]:[['cristal',260],['amuleto',340],['estrela',480]][i],lucky=room===1?luckyItem([.2,.3,.45][i]):null;
- X().claim(key);const got=X().reward(r[1],lucky||r[0]);
- if(lucky){legend(got);$('exploreReward').textContent='✨ SORTE INCRÍVEL! Item secreto lendário: '+got+'! +'+r[1]+' moedas.'}
- else $('exploreReward').textContent='Tesouro secreto! +'+r[1]+' moedas'+(got?' e item exclusivo '+got+'!':'. Você já possui essa relíquia.')}
-function collectItem(i){const key=claimKey(mapId,'t'+i);if(X().claims().includes(key))return;X().claim(key);const n=10+hash(mapId+':item:'+i)%26;X().coins(n);$('exploreReward').textContent='Item encontrado! +'+n+' moedas.'}
+ const base=room===0?[['cristal',180],['amuleto',240],['estrela',320],['cristal',150]][i]:[['cristal',260],['amuleto',340],['estrela',480]][i],r=base||['cristal',180],lucky=luckyItem(room===1?.32:.18);
+ const coins=r[1]+(hash(mapId+':'+visitSeed+':secret:'+g)%121);X().claim(key);const got=X().reward(coins,lucky||r[0]);
+ if(lucky){legend(got);$('exploreReward').textContent='✨ SORTE INCRÍVEL! Item secreto lendário: '+got+'! +'+coins+' moedas.'}
+ else $('exploreReward').textContent='Tesouro secreto! +'+coins+' moedas'+(got?' e item exclusivo '+got+'!':'. Você já possui essa relíquia.')}
+function collectItem(i){const key=claimKey(mapId,'t'+i);if(X().claims().includes(key))return;X().claim(key);const n=10+hash(mapId+':'+visitSeed+':item:'+i)%26;X().coins(n);$('exploreReward').textContent='Item encontrado! +'+n+' moedas.'}
 function fadeTo(fn){if(trans)return;trans={a:0,dir:1,fn}}
 function enterSecret(r){fadeTo(()=>{room=r||0;mode='side';P.x=90;P.y=M.sides[room].FY;P.vy=0;P.air=false;camInit=true;$('exploreMapTitle').textContent=room?'Câmara profunda':'Passagem secreta'})}
 function leaveSecret(){

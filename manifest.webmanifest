@@ -1,0 +1,17 @@
+{
+  "id": "./index.html",
+  "name": "Pet Life — Mundo dos Pets",
+  "short_name": "Pet Life",
+  "description": "Cuide do seu pet, explore mundos e descubra tesouros.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#123b35",
+  "theme_color": "#174f43",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

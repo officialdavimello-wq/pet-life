@@ -21,6 +21,7 @@ async function call(fn,args){
  const c=window.__plsb;if(!c){st.textContent=ERR.NO_AUTH;return null}
  const r=await c.rpc(fn,args);
  if(r.error){st.textContent=err(r.error);return null}
+ if(fn==="petlife_friend_respond"&&args&&args.p_accept&&window.__plProgressBridge?.track)window.__plProgressBridge.track("friend_added");
  return r;
 }
 const species=k=>Object.prototype.hasOwnProperty.call(pets_,k)?pets_[k].name:"Pet";
@@ -80,6 +81,7 @@ async function sendGift(nickname,button){
   const r=await window.__plsb.rpc("petlife_gift_send",{p_nickname:nickname});
   if(r.error){st.textContent=giftErr(r.error);return}
   await syncCoins(r.data||{});
+  window.__plProgressBridge?.track?.("gift_sent");
   st.textContent="Presente de 25 moedas enviado para "+nickname+"!";
  }catch(e){st.textContent=giftErr(e)}
  finally{button.disabled=false}
@@ -91,6 +93,7 @@ async function claimGift(id,button){
   const r=await window.__plsb.rpc("petlife_gift_claim",{p_id:id});
   if(r.error){st.textContent=giftErr(r.error);return}
   await syncCoins(r.data||{});
+  window.__plProgressBridge?.track?.("gift_claimed");
   st.textContent="Presente resgatado! +"+(r.data.amount||25)+" moedas.";
   await loadGifts();
  }catch(e){st.textContent=giftErr(e)}
@@ -136,7 +139,7 @@ $("friendAdd").onclick=async()=>{
  const r=await call("petlife_friend_request",{p_nickname:v});
  b.disabled=false;if(!r)return;
  $("friendNick").value="";await load();
- st.textContent=(r.data&&r.data.status==="accepted"?"Vocês agora são amigos!":"Pedido enviado!");
+ if(r.data&&r.data.status==="accepted")window.__plProgressBridge?.track?.("friend_added");st.textContent=(r.data&&r.data.status==="accepted"?"Vocês agora são amigos!":"Pedido enviado!");
 };
 
 

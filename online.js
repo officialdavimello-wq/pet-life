@@ -4,14 +4,14 @@
 "use strict";
 const cfg=window.PETLIFE_CONFIG||{},OKEY="petlife-online-v1";
 const me={id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()};
-let sb=null,ch=null,connected=false,peers={},out=null,incoming=null,joinT=0,curRoom="",slotOf={};const MAXP=8;
+let sb=null,ch=null,connected=false,peers={},out=null,incoming=null,joinT=0,curRoom="",slotOf={},exploreMap="",exploreSeed=0;const MAXP=8;
 let saved={};try{saved=JSON.parse(localStorage.getItem(OKEY)||"{}")}catch(e){}
 const say=t=>{$("onlineStatus").textContent=t};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const okPet=k=>Object.prototype.hasOwnProperty.call(pets,k);
 // tudo que vem de outros jogadores é tratado como não confiável
-const clean=p=>({id:String((p&&p.id)||"").slice(0,64),name:String((p&&p.name)||"Jogador").slice(0,14),pet:(p&&okPet(p.pet))?p.pet:"luna",level:Math.max(1,Math.min(999,parseInt(p&&p.level)||1)),worn:[...new Set(Array.isArray(p&&p.worn)?p.worn:[])].filter(k=>Object.prototype.hasOwnProperty.call(wearables,k)).slice(0,7)});
-const mine=()=>({t:joinT,id:me.id,name:($("nick").value.trim().slice(0,14))||"Jogador",pet:data.pet,level:data.level,worn:data.worn||[]});
+const clean=p=>({id:String((p&&p.id)||"").slice(0,64),exploreMap:String((p&&p.exploreMap)||"").slice(0,16),exploreSeed:Math.max(0,Number(p&&p.exploreSeed)||0),name:String((p&&p.name)||"Jogador").slice(0,14),pet:(p&&okPet(p.pet))?p.pet:"luna",level:Math.max(1,Math.min(999,parseInt(p&&p.level)||1)),worn:[...new Set(Array.isArray(p&&p.worn)?p.worn:[])].filter(k=>Object.prototype.hasOwnProperty.call(wearables,k)).slice(0,7)});
+const mine=()=>({t:joinT,id:me.id,exploreMap,exploreSeed,name:($("nick").value.trim().slice(0,14))||"Jogador",pet:data.pet,level:data.level,worn:data.worn||[]});
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
 function client(){
@@ -76,7 +76,7 @@ function join(roomOverride){
 }
 function leave(keep){
  if(ch&&sb){try{sb.removeChannel(ch)}catch(e){}}
- ch=null;connected=false;peers={};slotOf={};curRoom="";out=null;incoming=null;busy=false;
+ ch=null;connected=false;peers={};slotOf={};curRoom="";exploreMap="";exploreSeed=0;out=null;incoming=null;busy=false;
  if(!keep)say("Você saiu da sala.");
  list();ui();if(data)drawRoom();
 }
@@ -182,6 +182,6 @@ $("share").onclick=async()=>{
  }catch(e){}
  window.prompt("Copie o link do Pet Life para compartilhar:",url);
 };
-window.__plOnline={_peers:p=>{peers=p;assignSlots();list();ui();if(data)drawRoom()},connected:()=>!!connected&&!!ch,id:()=>me.id,joinRoomCode(code){if(ch)leave(true);$("room").value=String(code||"");join(code)},sendExplore(pos){if(!connected||!ch||!data)return;send("explore",{...pos,id:me.id,name:($("nick").value.trim().slice(0,14))||"Jogador",pet:data.pet,level:data.level,worn:data.worn||[]})}};
+window.__plOnline={_peers:p=>{peers=p;assignSlots();list();ui();if(data)drawRoom()},connected:()=>!!connected&&!!ch,id:()=>me.id,joinRoomCode(code){if(ch)leave(true);$("room").value=String(code||"");join(code)},exploreSeed(map){const p=Object.values(peers).find(p=>p.exploreMap===map&&p.exploreSeed>0);return p?p.exploreSeed:0},setExploreWorld(map,seed){exploreMap=String(map||"").slice(0,16);exploreSeed=Math.max(0,Number(seed)||0);track()},sendExplore(pos){if(!connected||!ch||!data)return;send("explore",{...pos,id:me.id,name:($("nick").value.trim().slice(0,14))||"Jogador",pet:data.pet,level:data.level,worn:data.worn||[]})}};
 window.__plDuel={clean,mine,run,showDuel};
 })();

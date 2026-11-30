@@ -279,3 +279,167 @@ header{height:auto;min-height:78px;flex-wrap:wrap;gap:8px 12px;padding:10px 0}
 .room-modalbox{max-width:520px}.roombadge{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fff7e8;border:2px solid #e5d3b8;border-radius:14px;padding:10px 14px;margin:6px 0 10px;font-size:14px}
 .roombadge b{font-size:20px;color:#4f7a60}.room-limit{display:block;color:#8d7564;margin:8px 0 12px;font-size:12px}
 .players .row.me{background:#eaf5ea}
+
+/* Conquistas e coleção — interface de progresso e itens descobertos */
+.achievements-open{background:#8b75b7;color:#fff}.collection-open{background:#b8874f;color:#fff}
+.achievements-modalbox,.collection-modalbox{width:min(920px,96vw);max-width:920px;padding:26px 20px}
+.achievements-modalbox h2,.collection-modalbox h2{margin:6px 0 4px;color:#554039}
+.collection-tabs{display:flex;gap:7px;overflow-x:auto;padding:4px 1px 10px;margin:8px 0 12px;scrollbar-width:thin}
+.collection-tabs button{flex:0 0 auto;border:1px solid #e4d3bd;border-radius:999px;padding:8px 12px;background:#f7eee2;color:#745d4b;font-size:12px;font-weight:850}
+.collection-tabs button.active{background:#668e70;border-color:#668e70;color:#fff}
+.achievement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.achievement-card{display:flex;gap:12px;align-items:flex-start;min-width:0;padding:12px;border:1px solid #eadcc9;border-radius:14px;background:#fffaf2}
+.achievement-card.is-unlocked{border-color:#a9c89e;background:linear-gradient(135deg,#f7fff2,#fffaf2)}
+.achievement-card.is-locked{opacity:.78}
+.achievement-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:#eee5d8;font-size:22px}
+.achievement-card.is-unlocked .achievement-icon{background:#e1f0d9}
+.achievement-body{flex:1;min-width:0}.achievement-body>b{display:block;color:#554039;font-size:13px}.achievement-body>p{margin:3px 0 7px;font-size:11px;line-height:1.4;color:#8d7564}
+.achievement-progress{height:6px;overflow:hidden;border-radius:8px;background:#eadfce}.achievement-progress i{display:block;height:100%;border-radius:8px;background:#7fa77a}
+.achievement-body>small{display:block;margin-top:5px;color:#987f6b;font-size:10px}
+.collection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.collection-card{display:flex;align-items:center;gap:10px;min-width:0;padding:11px;border:1px solid #e7d9c7;border-radius:14px;background:#fffaf2}
+.collection-card.is-owned{border-color:#b6cda9;background:#f7fff3}
+.collection-card.is-missing{filter:saturate(.55);background:#f5f0e9}
+.collection-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:#eee5d8;font-size:23px}
+.collection-card.is-owned .collection-icon{background:#e2f0dc}
+.collection-info{min-width:0;display:grid;gap:3px}.collection-info>b{font-size:12px;color:#554039;overflow-wrap:anywhere}.collection-info>small{font-size:10px;line-height:1.3;color:#8d7564}.collection-info .collection-date{color:#64866a;font-weight:800}
+@media(max-width:650px){.achievements-modalbox,.collection-modalbox{padding:24px 12px}.achievement-grid{grid-template-columns:1fr}.collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.collection-card{padding:8px;gap:7px}.collection-icon{width:36px;height:36px;flex-basis:36px;font-size:20px}.collection-info>b{font-size:11px}}
+@media(max-width:380px){.collection-grid{grid-template-columns:1fr}}
+
+.achievement-toast-stack{position:fixed;z-index:9999;left:50%;bottom:18px;transform:translateX(-50%);display:grid;gap:7px;width:min(92vw,380px);pointer-events:none}.achievement-toast{padding:12px 16px;border:1px solid #d5c28f;border-radius:13px;background:#fff8d9;color:#65502b;box-shadow:0 5px 18px #30251535;font-size:13px;font-weight:900;text-align:center}
+
+/* v8.37 — centralização e ergonomia dos painéis Conquistas e Coleção */
+#achievementsModal.modal,
+#collectionModal.modal{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow-y:auto;
+  padding:16px;
+  z-index:1200;
+}
+#achievementsModal .achievements-modalbox,
+#collectionModal .collection-modalbox{
+  width:min(920px,100%);
+  max-width:920px;
+  max-height:calc(100dvh - 32px);
+  margin:auto;
+  overflow-x:hidden;
+  overflow-y:auto;
+  flex:0 1 920px;
+  align-self:center;
+  text-align:center;
+}
+#achievementsModal .achievement-grid,
+#collectionModal .collection-grid{
+  width:100%;
+  margin-inline:auto;
+  text-align:left;
+}
+#achievementsModal .collection-tabs,
+#collectionModal .collection-tabs{
+  justify-content:center;
+  flex-wrap:wrap;
+  max-width:100%;
+}
+#achievementsModal .achievement-card,
+#collectionModal .collection-card{
+  text-align:left;
+}
+#achievementsModal .achievement-summary,
+#collectionModal #collectionSummary{
+  text-align:center;
+}
+@media(max-width:650px){
+  #achievementsModal.modal,#collectionModal.modal{padding:10px;}
+  #achievementsModal .achievements-modalbox,
+  #collectionModal .collection-modalbox{
+    width:100%;
+    max-height:calc(100dvh - 20px);
+    padding:22px 12px;
+    flex-basis:100%;
+  }
+  #achievementsModal .collection-tabs,
+  #collectionModal .collection-tabs{
+    justify-content:flex-start;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    scrollbar-width:thin;
+  }
+}
+
+/* PET LIFE GLOW UP — primeira camada visual, sem alterar a lógica dos sistemas */
+:root{color-scheme:light;--pl-forest:#174f43;--pl-leaf:#35b85a;--pl-sky:#24a9e8;--pl-gold:#ffb52e;--pl-pink:#f06a9c;--pl-purple:#8a63d2;--pl-ink:#263b35;--pl-paper:#fff8e8;--pl-wood:#8b4e2c}
+body{background:radial-gradient(ellipse at 50% -15%,#d7f4d4 0,#f4f5dc 42%,#f6e8cf 100%);color:var(--pl-ink)}
+.app{max-width:1440px}
+header{border-bottom:2px solid #c8dfbd}
+.logo{background:linear-gradient(145deg,#ffcf4d,#f28c28);color:#fff;border:2px solid #fff0b8;box-shadow:0 4px 0 #a95b2d,0 6px 12px #4a392333}
+.brand b{color:var(--pl-forest);text-shadow:1px 1px #fff}
+button{transition:transform .14s ease,filter .14s ease,box-shadow .14s ease}
+button:hover{filter:brightness(1.06)}
+button:active{transform:translateY(2px)}
+.panel,.modalbox{border-color:#e5c99b;box-shadow:0 5px 0 #cda977,0 9px 20px #4c39251c}
+.panel{background:linear-gradient(155deg,#fffdf5,#fff4df)}
+.heading h1,.modalbox h2{color:var(--pl-forest)}
+.eyebrow{color:#b66b27}
+#account,#openRoom,#share,#ok,.profile-name button,.explore-actions button{background:linear-gradient(180deg,#48bd70,#23864e);box-shadow:0 3px 0 #17623c;color:white}
+.coins{background:#fff0bf;border:1px solid #f1c45b;color:#95601c}
+.level{background:#e7f5dc;border-color:#b9d99e;color:#487b42}
+.level b{color:#23864e}
+.actions button,.choices button{background:linear-gradient(180deg,#fff9e9,#f8e4bd);border:2px solid #e8c27d;box-shadow:0 3px 0 #c99b55;color:#513b2b}
+.actions button:hover,.choices button:hover{border-color:#f2a62d;box-shadow:0 4px 0 #bd842d}
+.feature-open,.shop-open{border-radius:11px!important;border:1px solid #e4bd6c!important;box-shadow:0 3px 0 #bd8a43;background:linear-gradient(180deg,#fff4c9,#f7d98a)!important;color:#65431e!important;font-weight:900}
+.modal{background:#102b25cc;backdrop-filter:blur(5px);padding:clamp(8px,2vw,24px)}
+.modalbox{border:2px solid #e6c47d;background:linear-gradient(145deg,#fffdf5,#fff1d7)}
+#installApp{background:linear-gradient(180deg,#ffe17b,#ffb52e);color:#533716;border-radius:10px;padding:9px 12px;font-weight:900;box-shadow:0 3px 0 #bd7c25}
+#installApp[hidden]{display:none!important}
+
+/* Celular deitado: o quarto vira uma tela de jogo horizontal, sem comprimir o canvas. */
+@media (orientation:landscape) and (max-height:600px) and (min-width:600px){
+  body{min-height:100dvh;overflow-x:hidden}
+  .app{width:100%;max-width:none;padding:0 clamp(8px,1.5vw,22px)}
+  header{height:48px;min-height:48px;gap:8px}
+  .logo{width:34px;height:34px;font-size:20px}
+  .brand{gap:7px}.brand b{font-size:15px}.brand small{font-size:7px}
+  .topright{gap:6px}.topright button{padding:7px 9px;font-size:11px}
+  main{padding:8px 0 4px}
+  #game{min-width:0}
+  .heading{margin:0 0 7px;align-items:center;gap:8px}
+  .heading h1{font-size:19px;margin:2px 0}.heading p{font-size:10px}
+  .heading-stats{gap:5px;flex-wrap:nowrap;justify-content:flex-end;min-width:0}
+  .heading-stats>button{padding:6px 8px;font-size:10px;white-space:nowrap}
+  .coins,.level{padding:6px 8px;font-size:9px;white-space:nowrap}
+  .level b{font-size:16px}.level small{font-size:8px}
+  .layout{display:block}
+  .room{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,22%);grid-template-areas:"top top" "stage stats" "personality weekly" "actions actions" "notice notice" "talk talk" "foot foot";gap:5px 10px;padding:8px;min-width:0}
+  .roomtop{grid-area:top;padding:0 4px 3px}
+  .stagewrap{grid-area:stage;min-width:0;align-self:center}
+  .room canvas{width:100%;height:auto;max-height: min(42vh,250px);object-fit:contain}
+  .stats{grid-area:stats;align-self:center;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .stats .meterrow{font-size:10px;margin:3px 0}
+  .stats .bar{height:7px;margin-top:3px}
+  .personality-line{grid-area:personality;margin:0;padding:0 4px;font-size:10px}
+  .weekly-event{grid-area:weekly;margin:0;padding:5px 8px;font-size:10px}
+  .weekly-event p{margin:3px 0;font-size:9px}
+  .actions{grid-area:actions;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+  .actions button{padding:6px 4px;display:flex;justify-content:center;gap:6px;text-align:center;font-size:10px;min-width:0}
+  .actions .action-icon{width:22px;height:22px;flex:0 0 22px}
+  .actions .action-icon svg{width:22px;height:22px}
+  .actions .action-label small{display:none}
+  .notice{grid-area:notice;margin:0;padding:5px 8px;font-size:9px}
+  #talkBox{grid-area:talk;display:flex;gap:6px;align-items:center}
+  #talkBtn{padding:5px 9px;font-size:10px}
+  .roomfoot{grid-area:foot;padding:2px 4px;font-size:9px}
+  .bottom,footer{display:none}
+  .modalbox{max-height:calc(100dvh - 16px);overflow:auto}
+  #exploreModal.exploration-active .explore-modalbox{height:100dvh;max-height:100dvh}
+}
+@media (display-mode:standalone){
+  body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .app{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+}
+@media (orientation:landscape) and (max-height:430px){
+  header{height:40px;min-height:40px}.brand small{display:none}
+  .heading .eyebrow{display:none}.room canvas{max-height:34vh}
+  .actions button{padding:4px 2px}.stats .meterrow{margin:1px 0}
+}

@@ -9,6 +9,7 @@ const DEFS={
  caverna:{name:'Caverna dos Cristais',W:72,H:52,spawn:[11,43],theme:'caverna',make:makeCave,portal:'200,130,255',portal2:'120,255,170'}
 };
 const cache={};
+const seedFor=(id,seed)=>Number.isFinite(Number(seed))?(Number(seed)>>>0):hash(id+':'+Date.now()+':'+Math.random());
 
 function builder(M){
  const W=M.W,H=M.H,R=M.R,S=M.S,I=(x,y)=>y*W+x,inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
@@ -218,6 +219,8 @@ function finish(M,B,def){
  // A posição precisa comportar a caixa de colisão inteira do pet, não apenas um tile vazio.
  const standable=(tx,ty)=>{
   const px=tx*T+16,py=(ty+1)*T-6;
+  const insideTree=M.props.some(p=>p.k==='tree'&&p.s&&p.s.w&&p.s.h&&px>p.x-p.s.w/2-8&&px<p.x+p.s.w/2+8&&py>p.y-p.s.h+8&&py<p.y+5);
+  if(insideTree)return false;
   return [[px-9,py-6],[px+9,py-6],[px-9,py+1],[px+9,py+1],[px,py-3]].every(([x,y])=>{
    const cx=Math.floor(x/T),cy=Math.floor(y/T);
    return B.inb(cx,cy)&&!M.sol[I(cx,cy)];
@@ -258,11 +261,29 @@ function finish(M,B,def){
  M.lights=[];M.props.forEach(p=>{if(p.fx)p.fx.forEach(f=>{if(f.t==='glow'||f.t==='fire')M.lights.push({x:p.x-p.s.ax*A+f.x*A,y:p.y-(p.s.ay+1)*A+f.y*A,r:(f.r||70),c:f.c||'255,170,80'})})});
  M.tc=[new Array(W*H),new Array(W*H)];M.atlasGT=(x,y)=>B.inb(x,y)?M.g[I(x,y)]:-1;
 }
-function build(id){
- if(cache[id])return cache[id];
- const def=DEFS[id],M={id,def,W:def.W,H:def.H,g:new Uint8Array(def.W*def.H),sol:new Uint8Array(def.W*def.H),occ:new Uint8Array(def.W*def.H),props:[],decals:[],chests:[],items:[],pois:[],passage:null,seed:hash(id)%997};
- M.R=Art.rng(hash(id));M.S=Art.sprites(def.theme);M.atlas=new Art.Atlas(def.theme);M.sides=[Art.sideRoom(def.theme,0),Art.sideRoom(def.theme,1)];
- const B=builder(M);def.make(M,B,M.S,M.R,def);finish(M,B,def);cache[id]=M;return M;
+function build(id,visitSeed){
+ const seed=seedFor(id,visitSeed),cacheKey=id+':'+seed;
+ if(cache[cacheKey])return cache[cacheKey];
+ const def=DEFS[id],M={id,def,W:def.W,H:def.H,g:new Uint8Array(def.W*def.H),sol:new Uint8Array(def.W*def.H),occ:new Uint8Array(def.W*def.H),props:[],decals:[],chests:[],items:[],pois:[],passage:null,seed:seed%2147483647,visitSeed:seed};
+ M.R=Art.rng(seed);M.S=Art.sprites(def.theme);M.atlas=new Art.Atlas(def.theme);M.sides=[Art.sideRoom(def.theme,0),Art.sideRoom(def.theme,1)];
+ const B=builder(M);def.make(M,B,M.S,M.R,def);
+ // Biblioteca procedural: cada visita recebe novos esconderijos, pontos de interesse e objetos coletáveis.
+ const extraChest=2+Math.floor(M.R()*3),extraItems=5+Math.floor(M.R()*6);
+ const spots=[];let tries=0;
+ while(spots.length<extraChest+extraItems&&tries++<5000){const x=2+Math.floor(M.R()*(M.W-4)),y=2+Math.floor(M.R()*(M.H-4)),i=y*M.W+x;
+  if(M.g[i]!== (id==='caverna'?ST:GR)||M.sol[i]||M.occ[i]||spots.some(q=>Math.hypot(q[0]-x,q[1]-y)<3)||M.chests.some(q=>Math.hypot(q.x-x,q.y-y)<3)||M.items.some(q=>Math.hypot(q.x-x,q.y-y)<3))continue;
+  if(!B.near(x,y,1,t=>t===DI)&&M.R()<.72)continue;spots.push([x,y]);
+ }
+ spots.forEach((q,i)=>{if(i<extraChest)B.chest(6+i,q[0],q[1]);else B.item(10+i-extraChest,q[0],q[1])});
+ const discoveries=['Santuário Oculto','Ruínas Ocultas','Jardim Luminoso','Pedra dos Desejos','Ninho Misterioso','Círculo Antigo','Fonte Secreta','Observatório Perdido','Trilha das Fadas','Câmara Esquecida'];
+ const poiSpots=[];tries=0;while(poiSpots.length<3&&tries++<2500){const x=2+Math.floor(M.R()*(M.W-4)),y=2+Math.floor(M.R()*(M.H-4)),i=y*M.W+x;if(M.g[i]!== (id==='caverna'?ST:GR)||M.sol[i]||M.occ[i]||spots.some(q=>Math.hypot(q[0]-x,q[1]-y)<4)||poiSpots.some(q=>Math.hypot(q[0]-x,q[1]-y)<5)||M.chests.some(q=>Math.hypot(q.x-x,q.y-y)<4)||M.items.some(q=>Math.hypot(q.x-x,q.y-y)<4))continue;poiSpots.push([x,y])}
+ poiSpots.forEach((q,i)=>B.poi(6+i,discoveries[Math.floor(M.R()*discoveries.length)],q[0],q[1],2.2+M.R()*1.2));
+ // As salas secretas também mudam: plataformas e baús variam sem tornar os saltos impossíveis.
+ M.sides.forEach((R,room)=>{const r=Art.rng(seed+room*7919+313);R.chests.forEach((c,i)=>{const p=R.plats[(i+room)%R.plats.length];c.x=Math.max(90,Math.min(R.RW-70,p[0]+p[2]*.5+(r()-.5)*Math.min(34,p[2]*.25)));c.y=p[1]-2});
+  if(room===1&&R.chests.length>3)R.chests.length=3;
+  R.decor.forEach(d=>{d.x=Math.max(40,Math.min(R.RW-40,d.x+(r()-.5)*90))});
+ });
+ finish(M,B,def);cache[cacheKey]=M;const keys=Object.keys(cache);if(keys.length>6)delete cache[keys[0]];return M;
 }
 window.PLExploreMaps={DEFS,build,hash,T,A};
 })();
