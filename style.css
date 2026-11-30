@@ -443,3 +443,50 @@ button:active{transform:translateY(2px)}
   .heading .eyebrow{display:none}.room canvas{max-height:34vh}
   .actions button{padding:4px 2px}.stats .meterrow{margin:1px 0}
 }
+
+/* v8.39 — Glow Up premium do quarto: moldura, cores vivas e HUD mais legível */
+.room.panel{
+  background:linear-gradient(145deg,#fff9e9 0%,#fff0d4 100%);
+  border:3px solid #d99a55;
+  border-radius:20px;
+  box-shadow:0 5px 0 #a96543,0 10px 24px #754a3020;
+  padding:12px;
+}
+.roomtop{color:#9a573e;font-size:11px;letter-spacing:1.5px;padding:4px 8px 9px}
+#world{
+  display:block;width:100%;height:auto;aspect-ratio:8/5;
+  border:4px solid #8f5945;border-radius:13px;
+  background:#82c9dc;image-rendering:pixelated;
+  box-shadow:inset 0 0 0 2px #f8d88c,0 4px 0 #c17a50;
+}
+.stats .meterrow{color:#72503d;font-weight:900}
+.stats .meterrow b{color:#4d9b62}
+.stats .bar{height:10px;background:#e8d4b9;border:1px solid #d9bd99;border-radius:99px;overflow:hidden}
+#hunger{background:linear-gradient(90deg,#ff9b43,#f35c52)}
+#thirst{background:linear-gradient(90deg,#55c8f0,#238de0)}
+#happy{background:linear-gradient(90deg,#ff8ec3,#d64b9a)}
+#energy{background:linear-gradient(90deg,#b39aff,#7655d8)}
+.room .actions button{
+  background:linear-gradient(180deg,#fff4cf,#f6c879);
+  border:2px solid #d99a4e;
+  box-shadow:0 3px 0 #b8753e;
+  color:#71442e;
+}
+.room .actions button:nth-child(2){background:linear-gradient(180deg,#e1f8ff,#a9e2f5);border-color:#5bb5d6;box-shadow:0 3px 0 #368bb2}
+.room .actions button:nth-child(3){background:linear-gradient(180deg,#f0e5ff,#cbb5fa);border-color:#9b7add;box-shadow:0 3px 0 #7655bd}
+.room .actions button:nth-child(4){background:linear-gradient(180deg,#e4fff0,#a8e6bd);border-color:#66bd83;box-shadow:0 3px 0 #438e60}
+.room .actions button:nth-child(5){background:linear-gradient(180deg,#ffe6ef,#f5b6cb);border-color:#df82a2;box-shadow:0 3px 0 #b85d7d}
+.room .actions button:nth-child(6){background:linear-gradient(180deg,#e8eaff,#b9c3f5);border-color:#8997df;box-shadow:0 3px 0 #606eb8}
+.room .actions button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #9d6845}
+.room .actions .action-icon{background:#ffffffa8;color:#654b38}
+.room .actions .action-label{color:#68452f}
+.room .actions .action-label small{color:#7b654e}
+.room .notice{background:#fff0c9;border:1px solid #efd08a;color:#805b2c;border-radius:12px}
+.roomfoot{color:#a46b49}
+.personality-line span{display:inline-block;padding:5px 10px;border-radius:999px;background:#fff0cb;border:1px solid #e8c77d;color:#805c31;font-weight:900}
+.weekly-event{border:1px solid #edc56e;border-radius:12px;background:linear-gradient(145deg,#fff4cf,#ffe3a4)}
+@media (orientation:landscape) and (max-height:600px) and (min-width:600px){
+  .room.panel{padding:7px;border-width:2px;border-radius:14px}
+  #world{border-width:3px;border-radius:9px}
+  .room .actions button{box-shadow:0 2px 0 #b8753e}
+}

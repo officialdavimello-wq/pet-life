@@ -124,16 +124,58 @@ function drawPet(ctx,type,x,y,s=1,worn=[],level=1,path="equilibrado"){
 }
 function drawPortraits(){document.querySelectorAll(".portrait").forEach(c=>{const x=c.getContext("2d");x.imageSmoothingEnabled=false;x.clearRect(0,0,96,96);drawPet(x,c.dataset.draw,48,57,.9)})}
 function drawEventEffect(ctx,e){if(!e)return;const t=Date.now()/350;ctx.save();ctx.font="bold 25px Arial";ctx.textAlign="center";for(let i=0;i<15;i++){const x=(i*47+Math.sin(t+i)*18+640)%640,y=((i*71+t*34)%320)+25;ctx.globalAlpha=.55+Math.sin(t+i)*.2;ctx.fillText(e.effect,x,y)}ctx.restore()}
+function drawRoomBackground(ctx){
+ // Parede em camadas: madeira colorida, luz quente e detalhes em pixel art.
+ const p=(x,y,w,h,c)=>pixel(ctx,x,y,w,h,c);
+ p(0,0,640,278,"#82c9dc");p(0,0,640,14,"#4d879d");p(0,14,640,8,"#f4c66b");
+ p(0,22,640,8,"#d98d65");p(0,30,640,244,"#f3d9a7");
+ for(let y=34;y<270;y+=48){p(0,y,640,3,"#e6bd87");p(0,y+3,640,2,"#f8e6bd")}
+ // Vigas e rodapé
+ p(0,28,640,10,"#8c5948");p(0,38,640,5,"#c47a55");p(0,258,640,13,"#a75e49");p(0,271,640,8,"#e5a66a");
+ p(18,38,12,220,"#b76f4e");p(610,38,12,220,"#b76f4e");
+ // Janela grande com vista para um jardim colorido
+ p(38,48,176,150,"#8a5545");p(44,54,164,138,"#f8d58b");p(50,60,152,126,"#5ab7d1");
+ p(50,128,152,58,"#75c875");p(50,112,152,18,"#8edc83");
+ p(61,103,28,28,"#4e9b67");p(69,87,13,27,"#39895b");p(58,93,15,15,"#54ad69");
+ p(151,105,30,26,"#459b61");p(160,88,13,27,"#39895b");p(145,95,18,15,"#58b96c");
+ p(96,144,24,24,"#f4c45e");p(102,138,12,12,"#ffe58c");p(173,145,15,13,"#e98a78");
+ p(117,54,7,138,"#9c624b");p(44,118,164,7,"#9c624b");p(34,47,184,9,"#f0bd66");
+ // Cortinas e amarrações
+ p(32,50,17,115,"#e96f76");p(34,50,10,108,"#ff9b87");p(203,50,17,115,"#e96f76");p(206,50,10,108,"#ff9b87");
+ p(27,48,198,8,"#9a5d4c");p(29,42,194,8,"#e7a65e");
+ // Prateleira direita com livros, vasos e pequenos tesouros
+ p(424,64,166,10,"#8d5744");p(432,74,8,35,"#a9674c");p(574,74,8,35,"#a9674c");
+ p(442,42,17,22,"#e86f6e");p(461,47,15,17,"#4c9dba");p(478,38,20,26,"#e9b84e");p(500,45,14,19,"#7cba76");
+ p(526,46,32,18,"#f0d58f");p(532,35,20,13,"#e8a35b");
+ p(446,84,24,15,"#65b67b");p(451,73,14,13,"#83d18b");p(483,83,29,17,"#c77caa");p(489,73,17,13,"#e69ac3");
+ // Quadro central com paisagem e moldura dourada
+ p(274,49,94,70,"#9a5b45");p(280,55,82,58,"#f5c76b");p(286,61,70,46,"#64b9d0");p(286,86,70,21,"#69b96d");
+ p(296,76,15,13,"#4d9c60");p(302,67,8,14,"#39875a");p(324,80,17,13,"#e88b75");p(330,71,9,11,"#f6bd66");
+ // Relógio de parede
+ p(390,45,44,44,"#9b5a48");p(395,50,34,34,"#ffe8ad");p(410,56,4,14,"#7e5a49");p(410,68,12,4,"#7e5a49");p(407,60,5,5,"#e77b62");
+ // Piso de madeira em perspectiva
+ p(0,279,640,121,"#c98257");p(0,279,640,7,"#f0b36d");
+ for(let y=292;y<400;y+=22){p(0,y,640,3,"#a96149");p(0,y+3,640,2,"#e39a62")}
+ for(let x=40;x<640;x+=100){p(x,286,3,114,"#b96f50");p(x+3,286,2,114,"#e39b63")}
+ // Tapete central com borda dourada e padrão de flores
+ p(145,309,350,69,"#a94f83");p(153,316,334,55,"#e98cb0");p(162,322,316,43,"#f7b7c7");
+ p(177,332,14,14,"#f5d16d");p(183,327,4,24,"#fff0b5");p(172,337,24,4,"#fff0b5");
+ p(448,332,14,14,"#f5d16d");p(454,327,4,24,"#fff0b5");p(443,337,24,4,"#fff0b5");
+ // Cama do pet à esquerda, com almofada e brinquedo
+ p(28,224,112,53,"#98543f");p(34,213,100,56,"#e8a15e");p(40,218,88,42,"#f6d48d");p(46,222,76,31,"#e88d9d");
+ p(54,226,58,23,"#f4b2bf");p(68,231,29,12,"#fff0d6");
+ // Abajur e mesa lateral direita
+ p(530,211,82,12,"#8e5944");p(539,223,10,42,"#9d674b");p(593,223,10,42,"#9d674b");
+ p(553,169,35,12,"#e8ad57");p(560,151,21,20,"#ffdb82");p(565,143,12,9,"#fff0b4");
+ // Vasos com flores nas extremidades
+ p(12,246,31,25,"#b75e54");p(17,238,21,11,"#e88b65");p(18,220,5,22,"#4c9b60");p(30,215,5,27,"#5cb56d");p(11,225,12,10,"#f5c85f");p(30,207,12,10,"#f48ba4");
+ p(594,250,32,21,"#b75e54");p(600,241,20,12,"#e88b65");p(600,222,5,22,"#4c9b60");p(613,217,5,27,"#5cb56d");p(592,229,12,10,"#f5c85f");p(611,209,12,10,"#f48ba4");
+ // Brilhos de luz da janela
+ const glow=ctx.createRadialGradient(120,120,8,120,120,190);glow.addColorStop(0,"rgba(255,244,180,.20)");glow.addColorStop(1,"rgba(255,244,180,0)");ctx.fillStyle=glow;ctx.fillRect(0,30,340,240);
+}
 function drawRoom(){
  const c=$("world"),ctx=c.getContext("2d");ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,640,400);
- pixel(ctx,0,0,640,275,"#c9dfd1");pixel(ctx,0,275,640,125,"#d9a879");
- for(let y=278;y<400;y+=22)pixel(ctx,0,y,640,2,"#c28d66");
- pixel(ctx,44,34,150,130,"#9b765e");pixel(ctx,52,42,134,114,"#83c5d4");pixel(ctx,117,42,5,114,"#9b765e");pixel(ctx,52,96,134,5,"#9b765e");
- pixel(ctx,63,60,42,20,"#a6d5a1");pixel(ctx,120,50,50,32,"#a6d5a1");
- pixel(ctx,425,65,150,13,"#9d7152");pixel(ctx,447,78,28,25,"#6eae83");pixel(ctx,452,61,18,19,"#77b77f");pixel(ctx,523,36,32,42,"#7c9bcb");
- pixel(ctx,18,200,78,10,"#a77b59");pixel(ctx,26,210,12,42,"#a77b59");pixel(ctx,77,210,12,42,"#a77b59");pixel(ctx,32,169,42,30,"#e5b46f");pixel(ctx,42,146,22,25,"#65a879");
- pixel(ctx,112,300,420,60,"#a98dbb");pixel(ctx,130,306,385,48,"#c2a9ce");
- pixel(ctx,52,323,38,23,"#e58c83");pixel(ctx,60,315,23,12,"#f4d27a");pixel(ctx,548,315,45,18,"#6fa5bc");pixel(ctx,554,310,32,9,"#a7d2dc");
+ drawRoomBackground(ctx);
  // Decorações compradas e colocadas pelo jogador
  const decor=data.decorActive||[];
  if(decor.includes("planta")){pixel(ctx,72,235,34,22,"#bd7957");pixel(ctx,78,218,22,20,"#4f9c68");pixel(ctx,67,222,18,12,"#6dbb78");pixel(ctx,91,207,19,16,"#75c47c");pixel(ctx,83,199,12,14,"#4d9c65")}
