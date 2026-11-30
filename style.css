@@ -490,3 +490,33 @@ button:active{transform:translateY(2px)}
   #world{border-width:3px;border-radius:9px}
   .room .actions button{box-shadow:0 2px 0 #b8753e}
 }
+
+
+/* v8.41 — Glow Up da exploração: cartões de bioma e HUD premium */
+.explore-modalbox{background:linear-gradient(155deg,#fffaf0,#f0f7e9);border:3px solid #d8b77a;box-shadow:0 18px 60px #17251f55}
+.explore-modalbox>.eyebrow{color:#b17a36;letter-spacing:2px;font-weight:1000}
+.explore-modalbox>h2{color:#35583f;font-size:clamp(23px,3vw,32px);margin:5px 0}
+#exploreReward{color:#7d725e;font-size:13px}
+.explore-maps{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.explore-maps .map-card{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:12px;min-height:220px;padding:15px;text-align:left;border:2px solid #ffffffaa;border-radius:19px;color:#fff;box-shadow:0 6px 0 #0002,0 12px 25px #263d2b20;transition:transform .16s ease,filter .16s ease;isolation:isolate}
+.explore-maps .map-card:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.9;background:radial-gradient(circle at 80% 15%,#ffffff55,transparent 34%),linear-gradient(180deg,transparent 35%,#07170d88)}
+.explore-maps .map-card:after{content:"";position:absolute;z-index:-1;inset:auto -15% -38% -15%;height:75%;border-radius:50% 50% 0 0;background:#07170d22}
+.explore-maps .map-card:hover{transform:translateY(-3px);filter:saturate(1.12)}
+.explore-maps .map-card:active{transform:translateY(1px)}
+.map-card-forest{background:linear-gradient(145deg,#7acb54 0%,#268b58 55%,#17523f 100%)}
+.map-card-island{background:linear-gradient(145deg,#64d9e8 0%,#238fc5 52%,#175a86 100%)}
+.map-card-cave{background:linear-gradient(145deg,#a68aef 0%,#6558b4 52%,#302e68 100%)}
+.map-card-art{display:grid;place-items:center;align-self:flex-start;width:76px;height:76px;border:2px solid #ffffff8c;border-radius:23px;background:#ffffff24;color:#fff;font-size:58px;line-height:1;text-shadow:0 4px 0 #0002;box-shadow:inset 0 1px 0 #ffffff66}
+.map-card-copy{display:flex;flex-direction:column;gap:7px}
+.map-card-copy b{font-size:18px;line-height:1.15;text-shadow:0 2px 4px #0005}
+.map-card-copy small{min-height:34px;color:#ffffffed;font-size:11px;line-height:1.4;text-shadow:0 1px 3px #0005}
+.map-card-copy em{align-self:flex-start;padding:7px 10px;border:1px solid #ffffff80;border-radius:9px;background:#ffffff20;color:#fff;font-size:9px;font-style:normal;font-weight:1000;letter-spacing:.7px}
+.explore-mapbar{padding-top:14px}
+.explore-mapbar b{padding:5px 10px;border:1px solid #ffffff35;border-radius:9px;background:#10251f99;letter-spacing:.3px}
+.explore-mapbar span{padding:3px 9px;border-radius:7px;background:#10251f88}
+.explore-exit{border-color:#ffffffa8;background:linear-gradient(145deg,#385c4a,#1a3027);box-shadow:0 4px 0 #08150f,0 8px 20px #0005}
+.joystick-ring{border-color:#ffffff9c;background:radial-gradient(circle at 35% 28%,#ffffff45,#13251fce 72%);box-shadow:0 6px 20px #0007,inset 0 0 0 7px #ffffff18}
+.joystick-knob{background:linear-gradient(145deg,#fff5d7,#d5b77c);border-color:#fff;box-shadow:0 4px 0 #80623e,0 5px 12px #0008}
+.explore-actions .explore-interact{border-color:#fff5c9;background:linear-gradient(145deg,#ffe58a,#e9a936 65%,#b97822);box-shadow:0 5px 0 #744719,0 9px 20px #0005}
+@media(max-width:650px){.explore-maps{grid-template-columns:1fr;gap:9px}.explore-maps .map-card{min-height:118px;flex-direction:row;align-items:center;padding:12px}.map-card-art{width:64px;height:64px;flex:0 0 64px;font-size:46px;border-radius:18px}.map-card-copy{flex:1;gap:4px}.map-card-copy b{font-size:15px}.map-card-copy small{min-height:0;font-size:10px}.map-card-copy em{padding:5px 8px;font-size:8px}}
+@media(orientation:landscape) and (max-height:520px){.explore-modalbox{padding:14px}.explore-maps .map-card{min-height:160px}.map-card-art{width:58px;height:58px;font-size:42px}}

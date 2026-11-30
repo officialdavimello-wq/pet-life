@@ -4,9 +4,9 @@
 const Art=window.PLArt,T=32,A=2,{DK,GR,DI,SA,WA,DW,PL,ST,WL}=Art.T;
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
 const DEFS={
- floresta:{name:'Floresta Encantada',W:72,H:52,spawn:[11,43],theme:'floresta',make:makeForest,portal:'110,230,255',portal2:'255,200,90'},
- ilha:{name:'Ilha Tropical',W:72,H:52,spawn:[36,40],theme:'ilha',make:makeIsland,portal:'90,255,230',portal2:'255,150,200'},
- caverna:{name:'Caverna dos Cristais',W:72,H:52,spawn:[11,43],theme:'caverna',make:makeCave,portal:'200,130,255',portal2:'120,255,170'}
+ floresta:{name:'Floresta Encantada',subtitle:'Trilhas antigas • ruínas • vaga-lumes',W:72,H:52,spawn:[11,43],theme:'floresta',make:makeForest,portal:'110,230,255',portal2:'255,200,90'},
+ ilha:{name:'Ilha Tropical',subtitle:'Lagoas claras • praias • tesouros do mar',W:72,H:52,spawn:[36,40],theme:'ilha',make:makeIsland,portal:'90,255,230',portal2:'255,150,200'},
+ caverna:{name:'Caverna dos Cristais',subtitle:'Cristais vivos • salões antigos • relíquias',W:72,H:52,spawn:[11,43],theme:'caverna',make:makeCave,portal:'200,130,255',portal2:'120,255,170'}
 };
 const cache={};
 const seedFor=(id,seed)=>Number.isFinite(Number(seed))?(Number(seed)>>>0):hash(id+':'+Date.now()+':'+Math.random());

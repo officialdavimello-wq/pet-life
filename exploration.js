@@ -18,7 +18,7 @@ function start(id){
  if(window.__plProgressBridge?.track)window.__plProgressBridge.track('explore_enter',{map:id});
  $('exploreModal').hidden=false;$('exploreModal').classList.add('exploration-active');mapId=id;visitSeed=window.__plOnline.exploreSeed?window.__plOnline.exploreSeed(id):0;if(!visitSeed)visitSeed=(Math.floor(Math.random()*2147483646)+1)>>>0;M=Mp.build(id,visitSeed);if(window.__plOnline.setExploreWorld)window.__plOnline.setExploreWorld(id,visitSeed);mode='top';trans=null;room=0;
  P.x=M.spawn[0]*T+16;P.y=(M.spawn[1]+1)*T-6;P.face=1;P.vy=0;P.air=false;peers={};active=true;seenPoi={};lastTile=-1;banner=null;
- $('exploreSelect').hidden=true;$('exploreGame').hidden=false;$('exploreMapTitle').textContent=M.def.name;
+ $('exploreSelect').hidden=true;$('exploreGame').hidden=false;$('exploreMapTitle').textContent=M.def.name;const mapbar=$('exploreHint');if(mapbar&&M.def.subtitle)mapbar.textContent=M.def.subtitle;
  cvs=$('exploreCanvas');ctx=cvs.getContext('2d');cvs.style.touchAction='none';M.seen.getContext('2d').clearRect(0,0,M.W,M.H);
  fit();requestAnimationFrame(fit);setTimeout(fit,250);ensureJump();if(raf)cancelAnimationFrame(raf);lastT=performance.now();raf=requestAnimationFrame(loop)}
 function stop(){
@@ -127,7 +127,23 @@ function drawTop(now,dt){
   ctx.restore();
   ctx.fillStyle='rgba(255,236,150,.8)';for(let i=0;i<14;i++){const fx=((i*977+now*.012*(1+i%3))%cvs.width),fy=((i*613+Math.sin(now/900+i)*40+now*.004)%cvs.height);ctx.globalAlpha=.4+.4*Math.sin(now/300+i);ctx.fillRect(fx,fy,Math.max(2,dpr*1.5),Math.max(2,dpr*1.5))}ctx.globalAlpha=1;
  }else darkness(cx,cy,vw,vh);
- vignette()}
+ biomeAmbience(now);vignette()}
+
+function biomeAmbience(now){
+ const W_=cvs.width,H_=cvs.height,theme=M.def.theme;ctx.save();ctx.setTransform(1,0,0,1,0,0);
+ if(theme==='floresta'){
+  // Vaga-lumes em camadas: poucos pixels, movimento lento e sem cobrir o personagem.
+  for(let i=0;i<20;i++){const x=(i*173+Math.sin(now/1700+i*2.1)*24+now*(.004+(i%4)*.001))%W_,y=(i*97+Math.cos(now/1300+i)*19+now*(.002+(i%3)*.001))%H_,a=.25+.45*(.5+.5*Math.sin(now/360+i*1.7));ctx.globalAlpha=a;ctx.fillStyle=i%4===0?'#fff3a6':'#b8f58b';ctx.fillRect(Math.round(x),Math.round(y),Math.max(2,dpr*2),Math.max(2,dpr*2));if(i%5===0){ctx.globalAlpha=a*.2;ctx.fillRect(Math.round(x-dpr*2),Math.round(y-dpr),dpr*6,dpr*4)}}
+ }else if(theme==='ilha'){
+  // Reflexos de água e pequenas partículas salinas.
+  for(let i=0;i<18;i++){const x=(i*211+now*(.008+(i%3)*.002))%W_,y=(i*131+Math.sin(now/800+i*2)*15)%H_;ctx.globalAlpha=.18+.34*(.5+.5*Math.sin(now/250+i));ctx.fillStyle=i%3===0?'#fff8d8':'#a9f6ff';ctx.fillRect(Math.round(x),Math.round(y),dpr*(i%4+2),Math.max(1,dpr));}
+  ctx.globalAlpha=.12;const g=ctx.createLinearGradient(0,0,W_,H_);g.addColorStop(0,'#fff4b5');g.addColorStop(.45,'transparent');g.addColorStop(1,'#4be5f2');ctx.fillStyle=g;ctx.fillRect(0,0,W_,H_);
+ }else{
+  // Poeira cristalina e brilho frio nas câmaras subterrâneas.
+  for(let i=0;i<24;i++){const x=(i*157+Math.sin(now/1100+i)*28)%W_,y=(i*89+now*(.006+(i%4)*.002))%H_,a=.2+.5*(.5+.5*Math.sin(now/310+i));ctx.globalAlpha=a;ctx.fillStyle=i%3===0?'#f2d7ff':'#9beaff';const z=Math.max(2,dpr*(i%3+1));ctx.fillRect(Math.round(x),Math.round(y),z,z);if(i%6===0){ctx.globalAlpha=a*.16;ctx.fillRect(x-z*2,y-z*2,z*5,z*5)}}
+ }
+ ctx.restore();ctx.globalAlpha=1;
+}
 function darkness(cx,cy,vw,vh){
  const l=lc.getContext('2d'),k=sc/4;l.globalCompositeOperation='source-over';l.globalAlpha=1;l.fillStyle='rgba(3,5,16,.6)';l.fillRect(0,0,lc.width,lc.height);l.globalCompositeOperation='destination-out';
  const lamp=(wx,wy,r,a)=>{const x=(wx*sc-OX)/4,y=(wy*sc-OY)/4,rr=r*k;l.globalAlpha=a;l.drawImage(glowTex('255,255,255',1),x-rr,y-rr,rr*2,rr*2)};
@@ -143,7 +159,7 @@ function hud(now){
   ctx.fillStyle=Math.floor(now/350)%2?'#fff':'#ffd84a';ctx.fillRect(mx+P.x/T*k-dpr*1.5,my+P.y/T*k-dpr*1.5,dpr*3.5,dpr*3.5)}
  if(burst){const a=(now-burst)/1800;if(a>1)burst=0;else{const bx=P.x*sc-OX,by=(P.y-40)*sc-OY;for(let k=0;k<30;k++){const an=k/30*6.283+a,d=a*cvs.height*(.18+.22*((k*7)%5)/5);ctx.globalAlpha=1-a;ctx.fillStyle=k%2?'#ffe680':'#fff';ctx.fillRect(bx+Math.cos(an)*d,by+Math.sin(an)*d,dpr*(k%3+2)*1.6,dpr*(k%3+2)*1.6)}ctx.globalAlpha=1}}
  if(banner){const a=now-banner.t;if(a>3600)banner=null;else{const al=Math.min(1,a/300,(3600-a)/500),fs=Math.round(16*dpr),y=cvs.height*.2;ctx.globalAlpha=al;ctx.textAlign='center';ctx.font='bold '+fs+'px sans-serif';const w=Math.max(ctx.measureText(banner.text).width,ctx.measureText(banner.sub).width*1.1)+fs*2;
-  ctx.fillStyle='rgba(10,18,24,.78)';ctx.fillRect(cvs.width/2-w/2,y-fs*1.3,w,fs*3.1);ctx.strokeStyle='#ffd86a';ctx.lineWidth=Math.max(1,dpr);ctx.strokeRect(cvs.width/2-w/2,y-fs*1.3,w,fs*3.1);
+  ctx.fillStyle='rgba(10,24,28,.86)';ctx.fillRect(cvs.width/2-w/2,y-fs*1.3,w,fs*3.1);ctx.fillStyle='#ffd86a';ctx.fillRect(cvs.width/2-w/2,y-fs*1.3,Math.max(3,dpr*3),fs*3.1);ctx.strokeStyle='#ffe39a';ctx.lineWidth=Math.max(1,dpr);ctx.strokeRect(cvs.width/2-w/2,y-fs*1.3,w,fs*3.1);
   ctx.fillStyle='#ffd86a';ctx.font='bold '+Math.round(fs*.72)+'px sans-serif';ctx.fillText(banner.sub,cvs.width/2,y-fs*.2);ctx.fillStyle='#fff';ctx.font='bold '+fs+'px sans-serif';ctx.fillText(banner.text,cvs.width/2,y+fs*1.05);ctx.globalAlpha=1}}}
 
 /* ---------- sala secreta lateral ---------- */
@@ -219,7 +235,7 @@ function leaveSecret(){
     P.y=passage&&Number.isFinite(passage.exitY)?passage.exitY:(fallback[1]+1)*T-6;
     P.vy=0;P.air=false;P.mv=0;sideChest=-1;sideExit=false;
     nearChest=-1;nearPassage=-1;camInit=true;
-    $('exploreMapTitle').textContent=M.def.name;
+    $('exploreMapTitle').textContent=M.def.name;$('exploreHint').textContent=M.def.subtitle||'Explore e encontre tesouros.';
   });
 }
 function interact(){if(trans)return;if(mode==='side'){if(sideChest>=0)collectSideChest();else if(sideExit)leaveSecret()}else if(nearChest>=0)collectChest();else if(nearPassage>=0)enterSecret(M.passages[nearPassage].room)}
