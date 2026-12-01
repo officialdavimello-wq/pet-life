@@ -806,11 +806,11 @@ main{padding-top:20px}
 /* V8.46 — HUD da exploração compacto e quarto ampliado sem barras azuis laterais */
 #plAdventureHud{position:absolute!important;z-index:7!important;left:50%!important;right:auto!important;bottom:max(9px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;display:block!important;pointer-events:auto!important}
 #plExploreSlots{display:flex!important;justify-content:center;gap:5px;padding:5px 7px!important;border:1px solid #ffffff70;border-radius:13px;background:#101a1de8!important;box-shadow:0 4px 16px #0006}
-.plSlot{position:relative;width:54px!important;height:58px!important;min-width:0;padding:3px 2px!important;border:2px solid #ffffff40!important;border-radius:10px!important;background:linear-gradient(145deg,#263b42,#111c22)!important;color:#fff!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-shadow:0 1px 2px #000}
-.plSlot span{font-size:22px!important;line-height:1.05}.plSlot small{font-size:7px!important;font-weight:900;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plSlot b{position:absolute;top:1px;left:4px;font-size:8px;color:#ffdc78}.plSlot em{position:absolute;right:3px;bottom:1px;font-size:8px;font-style:normal;color:#ffdf8a;font-weight:900}
+.plSlot{position:relative;width:48px!important;height:54px!important;min-width:0;padding:3px 2px!important;border:2px solid #ffffff40!important;border-radius:10px!important;background:linear-gradient(145deg,#263b42,#111c22)!important;color:#fff!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-shadow:0 1px 2px #000}
+.plSlot span{font-size:20px!important;line-height:1.05}.plSlot small{font-size:7px!important;font-weight:900;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plSlot b{position:absolute;top:1px;left:4px;font-size:8px;color:#ffdc78}.plSlot em{position:absolute;right:3px;bottom:1px;font-size:8px;font-style:normal;color:#ffdf8a;font-weight:900}
 .plSlot.active{border-color:#ffdc78!important;background:linear-gradient(145deg,#81633a,#35291a)!important;box-shadow:0 0 10px #ffdc7870}
-#plExploreMissionBtn{position:absolute!important;z-index:8!important;top:12px!important;right:14px!important;left:auto!important;margin:0!important;padding:10px 13px!important;min-height:40px;border:1px solid #ffffff70!important;border-radius:13px!important;background:#123d34ed!important;color:#fff!important;font-size:12px!important;font-weight:900!important;box-shadow:0 3px 10px #0005!important;pointer-events:auto!important}
-#plSlotMessage,#plCombatActions{display:none!important}
+#plExploreMissionBtn{position:absolute!important;z-index:8!important;top:12px!important;right:14px!important;left:auto!important;margin:0!important;padding:7px 10px!important;min-height:32px;border:1px solid #ffffff70!important;border-radius:13px!important;background:#123d34ed!important;color:#fff!important;font-size:12px!important;font-weight:900!important;box-shadow:0 3px 10px #0005!important;pointer-events:auto!important}
+#plSlotMessage,#plCombatActions,#explorePassage{display:none!important}
 .explore-actions #explorePassage{display:none!important}
 .explore-actions .explore-interact:not(.explore-jump){width:70px!important;height:70px!important}
 .explore-actions .explore-jump{width:70px!important;height:70px!important}
@@ -832,9 +832,17 @@ main{padding-top:20px}
 @media(max-width:650px){
  #plAdventureHud{bottom:max(8px,env(safe-area-inset-bottom))!important}
  #plExploreSlots{gap:3px;padding:4px!important}
- .plSlot{width:46px!important;height:52px!important}
+ .plSlot{width:44px!important;height:50px!important}
  .plSlot span{font-size:19px!important}
  #plExploreMissionBtn{top:max(9px,env(safe-area-inset-top))!important;right:9px!important;padding:8px 10px!important;font-size:10px!important}
  .explore-hud{padding-bottom:max(76px,calc(env(safe-area-inset-bottom) + 70px))!important}
 }
-@media(max-width:390px){.plSlot{width:42px!important;height:48px!important}#plExploreSlots{gap:2px}}
+@media(max-width:390px){.plSlot{width:40px!important;height:46px!important}#plExploreSlots{gap:2px}}
+
+/* Ajuste de manutenção: HUD compacto e botões de exploração sem sobreposição. */
+#plAdventureHud{bottom:max(8px,env(safe-area-inset-bottom))!important}
+#plExploreSlots{gap:4px!important;padding:4px 5px!important}
+#plExploreMissionBtn{pointer-events:auto!important}
+.explore-hud{padding-bottom:max(74px,calc(env(safe-area-inset-bottom) + 68px))!important}
+@media(max-width:650px){#plExploreSlots{gap:2px!important}.plSlot{width:42px!important;height:48px!important}.plSlot span{font-size:18px!important}}
+@media(max-width:390px){#plExploreSlots{gap:2px!important}.plSlot{width:40px!important;height:46px!important}}

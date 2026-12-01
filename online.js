@@ -5,13 +5,13 @@
 const cfg=window.PETLIFE_CONFIG||{},OKEY="petlife-online-v1";
 const me={id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()};
 let sb=null,ch=null,connected=false,peers={},out=null,incoming=null,joinT=0,curRoom="",slotOf={},exploreMap="",exploreSeed=0;const MAXP=8;
-let saved={};try{saved=JSON.parse(localStorage.getItem(OKEY)||"{}")}catch(e){}
+let saved={},reconnectTimer=null,reconnectAttempts=0,lastExplorePos=null;try{saved=JSON.parse(localStorage.getItem(OKEY)||"{}")}catch(e){}
 const say=t=>{$("onlineStatus").textContent=t};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const okPet=k=>Object.prototype.hasOwnProperty.call(pets,k);
 // tudo que vem de outros jogadores é tratado como não confiável
-const clean=p=>({id:String((p&&p.id)||"").slice(0,64),exploreMap:String((p&&p.exploreMap)||"").slice(0,16),exploreSeed:Math.max(0,Number(p&&p.exploreSeed)||0),name:String((p&&p.name)||"Jogador").slice(0,14),pet:(p&&okPet(p.pet))?p.pet:"luna",level:Math.max(1,Math.min(999,parseInt(p&&p.level)||1)),worn:[...new Set(Array.isArray(p&&p.worn)?p.worn:[])].filter(k=>Object.prototype.hasOwnProperty.call(wearables,k)).slice(0,7)});
-const mine=()=>({t:joinT,id:me.id,exploreMap,exploreSeed,name:($("nick").value.trim().slice(0,14))||"Jogador",pet:data.pet,level:data.level,worn:data.worn||[]});
+const clean=p=>({id:String((p&&p.id)||"").slice(0,64),exploreMap:String((p&&p.exploreMap)||"").slice(0,16),x:Number.isFinite(Number(p&&p.x))?Number(p.x):null,y:Number.isFinite(Number(p&&p.y))?Number(p.y):null,exploreSeed:Math.max(0,Number(p&&p.exploreSeed)||0),name:String((p&&p.name)||"Jogador").slice(0,14),pet:(p&&okPet(p.pet))?p.pet:"luna",level:Math.max(1,Math.min(999,parseInt(p&&p.level)||1)),worn:[...new Set(Array.isArray(p&&p.worn)?p.worn:[])].filter(k=>Object.prototype.hasOwnProperty.call(wearables,k)).slice(0,7)});
+const mine=()=>({t:joinT,id:me.id,exploreMap:lastExplorePos?.map||exploreMap,exploreSeed,x:lastExplorePos?.x,y:lastExplorePos?.y,name:($("nick").value.trim().slice(0,14))||"Jogador",pet:data.pet,level:data.level,worn:data.worn||[]});
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
 function client(){
@@ -20,7 +20,8 @@ function client(){
  try{sb=window.__plsb||(window.__plsb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY))}catch(e){console.error(e)}
  return sb;
 }
-function track(){if(ch&&connected&&data)Promise.resolve(ch.track(mine())).catch(e=>console.warn("Presence Pet Life:",e))}
+function track(){if(ch&&connected&&data)Promise.resolve(ch.track(mine())).catch(e=>{console.warn("Presence Pet Life:",e);scheduleReconnect(curRoom)})}
+function scheduleReconnect(room){if(!room||reconnectTimer)return;const old=ch;ch=null;connected=false;peers={};slotOf={};if(old&&sb){try{sb.removeChannel(old)}catch(e){}}list();ui();say("Conexão instável. Tentando reconectar à sala…");const wait=Math.min(15000,1000*Math.pow(2,reconnectAttempts++));reconnectTimer=setTimeout(()=>{reconnectTimer=null;if(curRoom===room)join(room)},wait)}
 function send(event,payload){if(ch)Promise.resolve(ch.send({type:"broadcast",event:event,payload:payload})).catch(()=>{})}
 function ui(){const on=!!ch;$("roomState").textContent=on?"Conectado · sala \""+curRoom+"\"":"Desconectado";$("roomCount").textContent=on?(Object.keys(peers).length+1)+"/"+MAXP:"0/"+MAXP;$("connect").textContent=on?"Sair da sala":"Entrar online";$("nick").disabled=on;$("room").disabled=on}
 
@@ -39,6 +40,7 @@ function list(){
 }
 
 function join(roomOverride){
+ if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}
  const c=client();
  if(!c){say("Não consegui carregar o Supabase. Confira o config.js e o supabase.js.");return}
  if(!data){say("Escolha seu pet primeiro, depois entre online.");return}
@@ -46,38 +48,41 @@ function join(roomOverride){
  const name=String($("nick").value||"").trim().slice(0,14),r=(roomOverride||$("room").value).trim().toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,32);
  if(!name||!r){say(!name?"Entre na sua conta e escolha seu apelido público antes de entrar na sala.":"Informe o código da sala (letras e números).");return}
  curRoom=r;try{localStorage.setItem(OKEY,JSON.stringify({name:name,room:r}))}catch(e){}
- ch=c.channel("petlife:"+r,{config:{presence:{key:me.id},broadcast:{self:false}}});
+ const channel=c.channel("petlife:"+r,{config:{presence:{key:me.id},broadcast:{self:false}}});ch=channel;
  ch.on("presence",{event:"sync"},()=>{
-  const previous=Object.keys(peers),oldPeers=peers;peers={};const state=ch.presenceState();
-  const all=Object.keys(state).filter(k=>state[k]&&state[k][0]).map(k=>({id:k,t:Number(state[k][0].t)||0})).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1)),idx=all.findIndex(a=>a.id===me.id);
+  if(ch!==channel)return;const previous=Object.keys(peers),oldPeers=peers;peers={};const state=channel.presenceState(),metaFor=k=>(state[k]||[]).reduce((best,item)=>!best||(Number(item&&item.t)||0)>(Number(best.t)||0)?item:best,null);
+  const all=Object.keys(state).filter(k=>metaFor(k)).map(k=>({id:k,t:Number(metaFor(k).t)||0})).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1)),idx=all.findIndex(a=>a.id===me.id);
   if(idx>=MAXP){const m="Sala cheia: o limite é de "+MAXP+" pessoas.";leave(true);say(m);alert(m);return}
   const ok=new Set(all.slice(0,MAXP).map(a=>a.id));
   Object.keys(state).forEach(k=>{
-   if(k!==me.id&&ok.has(k)&&state[k]&&state[k][0]){
-    const p=clean(state[k][0]),previousPeer=oldPeers[k];p.id=k;
+   if(k!==me.id&&ok.has(k)&&metaFor(k)){
+    const p=clean(metaFor(k)),previousPeer=oldPeers[k];p.id=k;
     // Presença mantém identidade e aparência; posição/mapa vêm do broadcast contínuo da exploração.
     if(previousPeer&&previousPeer.map)Object.assign(p,{map:previousPeer.map,x:previousPeer.x,y:previousPeer.y,dx:previousPeer.dx,dy:previousPeer.dy,lastX:previousPeer.lastX,lastY:previousPeer.lastY,face:previousPeer.face,mv:previousPeer.mv});
     peers[k]=p;
    }
   });
+  Object.keys(peers).forEach(k=>{const p=peers[k],map=p.exploreMap;if(p.x!==null&&p.y!==null&&map){window.dispatchEvent(new CustomEvent('petlife-explore',{detail:{id:k,name:p.name,pet:p.pet,worn:p.worn,level:p.level,map,x:Math.max(0,Math.min(4000,p.x)),y:Math.max(0,Math.min(3000,p.y)),sentAt:Date.now()}}))}});
   assignSlots();
   previous.forEach(id=>{if(!peers[id])window.dispatchEvent(new CustomEvent("petlife-explore-left",{detail:id}))});
   list();ui();if(data)drawRoom();
  });
- ch.on("presence",{event:"join"},()=>{if(connected)setTimeout(track,180)});
- ch.on("broadcast",{event:"challenge"},m=>onChallenge(m.payload));
- ch.on("broadcast",{event:"answer"},m=>onAnswer(m.payload));
- ch.on("broadcast",{event:"explore"},m=>{const p=m.payload;if(!p||typeof p!=="object")return;if(p.map==="leave"){window.dispatchEvent(new CustomEvent("petlife-explore-left",{detail:String(p.id||"")}));return}const x=Number(p.x),y=Number(p.y),map=String(p.map||"");if(!Number.isFinite(x)||!Number.isFinite(y)||!(["floresta","ilha","caverna","floresta:secret","ilha:secret","caverna:secret","floresta:secret2","ilha:secret2","caverna:secret2"].includes(map)))return;window.dispatchEvent(new CustomEvent("petlife-explore",{detail:{id:String(p.id||"").slice(0,64),name:String(p.name||"Jogador").slice(0,14),pet:okPet(p.pet)?p.pet:"luna",worn:Array.isArray(p.worn)?p.worn.filter(k=>Object.prototype.hasOwnProperty.call(wearables,k)).slice(0,7):[],level:Math.max(1,Math.min(999,parseInt(p.level)||1)),map,x:Math.max(0,Math.min(4000,x)),y:Math.max(0,Math.min(3000,y)),sentAt:Number(p.sentAt)||Date.now()}}))});
+ channel.on("presence",{event:"join"},()=>{if(ch===channel&&connected)setTimeout(track,180)});
+ channel.on("broadcast",{event:"challenge"},m=>onChallenge(m.payload));
+ channel.on("broadcast",{event:"answer"},m=>onAnswer(m.payload));
+ channel.on("broadcast",{event:"explore"},m=>{const p=m.payload;if(!p||typeof p!=="object")return;if(p.map==="leave"){window.dispatchEvent(new CustomEvent("petlife-explore-left",{detail:String(p.id||"")}));return}const x=Number(p.x),y=Number(p.y),map=String(p.map||"");if(!Number.isFinite(x)||!Number.isFinite(y)||!(["floresta","ilha","caverna","floresta:secret","ilha:secret","caverna:secret","floresta:secret2","ilha:secret2","caverna:secret2"].includes(map)))return;window.dispatchEvent(new CustomEvent("petlife-explore",{detail:{id:String(p.id||"").slice(0,64),name:String(p.name||"Jogador").slice(0,14),pet:okPet(p.pet)?p.pet:"luna",worn:Array.isArray(p.worn)?p.worn.filter(k=>Object.prototype.hasOwnProperty.call(wearables,k)).slice(0,7):[],level:Math.max(1,Math.min(999,parseInt(p.level)||1)),map,x:Math.max(0,Math.min(4000,x)),y:Math.max(0,Math.min(3000,y)),sentAt:Number(p.sentAt)||Date.now()}}))});
  say("Conectando...");
- ch.subscribe(s=>{
-  if(s==="SUBSCRIBED"){connected=true;track();setTimeout(track,350);say("Online na sala \""+r+"\". Desafie alguém para um duelo!");ui();window.dispatchEvent(new CustomEvent("petlife-room-joined",{detail:{room:r}}))}
-  else if(s==="CHANNEL_ERROR"||s==="TIMED_OUT"){say("Não consegui conectar. Verifique a internet e se o Realtime está ativo no Supabase.");leave(true)}
+ channel.subscribe(s=>{
+  if(ch!==channel)return;
+  if(s==="SUBSCRIBED"){connected=true;reconnectAttempts=0;if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}track();setTimeout(track,350);say("Online na sala \""+r+"\". Desafie alguém para um duelo!");ui();window.dispatchEvent(new CustomEvent("petlife-room-joined",{detail:{room:r}}))}
+  else if(s==="CHANNEL_ERROR"||s==="TIMED_OUT"||s==="CLOSED"){scheduleReconnect(r)}
  });
  ui();
 }
 function leave(keep){
+ if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}reconnectAttempts=0;
  if(ch&&sb){try{sb.removeChannel(ch)}catch(e){}}
- ch=null;connected=false;peers={};slotOf={};curRoom="";exploreMap="";exploreSeed=0;out=null;incoming=null;busy=false;
+ ch=null;connected=false;peers={};slotOf={};curRoom="";exploreMap="";exploreSeed=0;lastExplorePos=null;out=null;incoming=null;busy=false;
  if(!keep)say("Você saiu da sala.");
  list();ui();if(data)drawRoom();
 }
@@ -183,8 +188,9 @@ $("share").onclick=async()=>{
  }catch(e){}
  window.prompt("Copie o link do Pet Life para compartilhar:",url);
 };
-window.__plOnline={_peers:p=>{peers=p;assignSlots();list();ui();if(data)drawRoom()},connected:()=>!!connected&&!!ch,id:()=>me.id,joinRoomCode(code){if(ch)leave(true);$("room").value=String(code||"");join(code)},exploreSeed(map){const key=String(curRoom||"sala")+":"+String(map||"");let h=2166136261;for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);return(h>>>0)||1},setExploreWorld(map,seed){exploreMap=String(map||"").slice(0,16);exploreSeed=Math.max(0,Number(seed)||0);track()},sendExplore(pos){if(!connected||!ch||!data)return;send("explore",{...pos,id:me.id,name:($("nick").value.trim().slice(0,14))||"Jogador",pet:data.pet,level:data.level,worn:data.worn||[],sentAt:Date.now()})}};
+window.__plOnline={_peers:p=>{peers=p;assignSlots();list();ui();if(data)drawRoom()},connected:()=>!!connected&&!!ch,id:()=>me.id,joinRoomCode(code){if(ch)leave(true);$("room").value=String(code||"");join(code)},exploreSeed(map){const key=String(curRoom||"sala")+":"+String(map||"");let h=2166136261;for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);return(h>>>0)||1},setExploreWorld(map,seed){exploreMap=String(map||"").slice(0,16);exploreSeed=Math.max(0,Number(seed)||0);if(!map)lastExplorePos=null;track()},sendExplore(pos){if(!connected||!ch||!data)return;let mapChanged=false;if(pos&&pos.map!=='leave'){const next={map:String(pos.map||exploreMap).slice(0,16),x:Number(pos.x)||0,y:Number(pos.y)||0};mapChanged=!lastExplorePos||lastExplorePos.map!==next.map;lastExplorePos=next}else if(pos&&pos.map==='leave'){mapChanged=!!lastExplorePos;lastExplorePos=null}if(mapChanged)track();send("explore",{...pos,id:me.id,name:($("nick").value.trim().slice(0,14))||"Jogador",pet:data.pet,level:data.level,worn:data.worn||[],sentAt:Date.now()})}};
 setInterval(()=>{if(connected&&ch)track()},4000);
-window.addEventListener("online",()=>{if(ch&&!connected){try{ch.subscribe()}catch(e){}}});
+window.addEventListener("online",()=>{if(curRoom&&!connected)scheduleReconnect(curRoom);else track()});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(curRoom&&!connected)scheduleReconnect(curRoom);else track()}});
 window.__plDuel={clean,mine,run,showDuel};
 })();

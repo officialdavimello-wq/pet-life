@@ -29,7 +29,7 @@ function ensureAdventureHud(){if(document.getElementById('plAdventureHud'))retur
 function ensureJump(){if(jumpBtn)return;const a=document.querySelector('.explore-actions');if(!a)return;jumpBtn=document.createElement('button');jumpBtn.id='exploreJump';jumpBtn.type='button';jumpBtn.className='explore-interact explore-jump';jumpBtn.hidden=true;jumpBtn.innerHTML='<span>⤒</span><small>PULAR</small>';a.insertBefore(jumpBtn,a.firstChild);
  let jp=null;jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(jp!==null)return;jp=e.pointerId;try{jumpBtn.setPointerCapture(jp)}catch{}jumpHeld=true});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>jumpBtn.addEventListener(ev,e=>{if(e.pointerId!==jp)return;jp=null;jumpHeld=false}))}
 function fast(el,fn){if(!el)return;el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();fn(e)});el.addEventListener('click',e=>{if(e.detail===0)fn(e)})}
-function refreshAtk(){const B=window.PLBattle;if(!B||!B.getSlots)return;const slots=B.getSlots(),selected=B.getSelected();document.querySelectorAll('#plExploreSlots .plSlot').forEach((b,i)=>{const s=slots[i],icon=b.querySelector('span'),name=b.querySelector('small'),qty=b.querySelector('em');b.classList.toggle('active',i===selected);icon.textContent=s?s.icon:'＋';name.textContent=s?String(s.name||'ITEM').replace('Espada Inicial','ESPADA').replace(' de Explorador','').toUpperCase().slice(0,10):'VAZIO';qty.textContent=s&&s.qty>1?'×'+s.qty:'';b.title=s?s.name+' · '+s.qty+' disponível(is)':'Slot vazio'});const attack=document.getElementById('exploreAttack');if(attack){const s=slots[selected];attack.querySelector('span').textContent=s&&s.icon?s.icon:'⚔';attack.querySelector('small').textContent=s&&/Poção|Pão|Fruta|Elixir/.test(s.name)?'USAR':'ATACAR'}}
+function refreshAtk(){const B=window.PLBattle;if(!B||!B.getSlots)return;const slots=B.getSlots(),selected=B.getSelected();document.querySelectorAll('#plExploreSlots .plSlot').forEach((b,i)=>{const s=slots[i],icon=b.querySelector('span'),name=b.querySelector('small'),qty=b.querySelector('em');b.classList.toggle('active',i===selected);icon.textContent=s?s.icon:'＋';name.textContent=s?String(s.name||'ITEM').replace('Espada Inicial','ESPADA').replace(' de Explorador','').toUpperCase().slice(0,10):'VAZIO';qty.textContent=s?(s.id==='arco'?'×'+s.qty:(s.qty>1?'×'+s.qty:'')):'';b.title=s?s.name+' · '+s.qty+' disponível(is)':'Slot vazio'});const attack=document.getElementById('exploreAttack');if(attack){const s=slots[selected];attack.querySelector('span').textContent=s&&s.icon?s.icon:'⚔';attack.querySelector('small').textContent='ATACAR'}}
 
 /* ---------- pets: cache em resolução inteira, sem a sombra clara embutida ---------- */
 function petImg(type,worn,level){
@@ -263,7 +263,8 @@ function triggerCrazyExploreEvent(){
 }
 function loop(t){
  if(!active)return;if(!api()){stop();return}
- const dt=Math.min(.05,Math.max(.001,(t-lastT)/1000));lastT=t;Object.keys(peers).forEach(id=>{if(peers[id].lastSeen&&t-peers[id].lastSeen>6500)delete peers[id]});if(Date.now()-lastCrazyExploreEvent>60000&&Math.random()<.012)triggerCrazyExploreEvent();if(crazyExploreEvent&&Date.now()>crazyEventEnd)crazyExploreEvent=null;
+ const dt=Math.min(.05,Math.max(.001,(t-lastT)/1000));lastT=t;// Não removemos um visitante só por silêncio temporário no broadcast: a presença da sala é a fonte de verdade.
+if(Date.now()-lastCrazyExploreEvent>60000&&Math.random()<.012)triggerCrazyExploreEvent();if(crazyExploreEvent&&Date.now()>crazyEventEnd)crazyExploreEvent=null;
  if(trans){trans.a+=trans.dir*dt*3.4;if(trans.dir>0&&trans.a>=1){trans.a=1;trans.fn();trans.dir=-1}else if(trans.dir<0&&trans.a<=0)trans=null}
  if(mode==='side'){updateSide(dt);drawSide(t,dt)}else{updateTop(dt);if(!trans)window.PLEnemies?.update(dt,P,t);drawTop(t,dt);window.PLEnemies?.hud(ctx,cvs)}
  hud(t);
@@ -287,6 +288,7 @@ function controls(){
 $('openExplore').addEventListener('click',open);$('exploreClose').addEventListener('click',stop);$('exploreModal').addEventListener('click',e=>{if(e.target===$('exploreModal'))stop()});
 document.querySelectorAll('[data-map]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.map)));
 $('explorePassage').hidden=true;$('exploreExit').addEventListener('click',stop);
+window.addEventListener('petlife-inventory-selection',()=>refreshAtk());
 window.addEventListener('petlife-explore',e=>{const p=e.detail;if(!p||p.id===window.__plOnline.id())return;if(p.map===mapId||p.map===mapId+':secret'||p.map===mapId+':secret2'){const o=peers[p.id];if(o){p.dx=o.dx;p.dy=o.dy;p.face=o.face}p.lastSeen=performance.now();peers[p.id]=p}else delete peers[p.id]});
 window.addEventListener('petlife-explore-left',e=>{if(e.detail)delete peers[e.detail]});
 window.addEventListener('petlife-room-joined',()=>{if(window.__plPendingInviteMap){const m=window.__plPendingInviteMap;window.__plPendingInviteMap='';start(m)}});
