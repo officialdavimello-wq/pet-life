@@ -846,3 +846,20 @@ main{padding-top:20px}
 .explore-hud{padding-bottom:max(74px,calc(env(safe-area-inset-bottom) + 68px))!important}
 @media(max-width:650px){#plExploreSlots{gap:2px!important}.plSlot{width:42px!important;height:48px!important}.plSlot span{font-size:18px!important}}
 @media(max-width:390px){#plExploreSlots{gap:2px!important}.plSlot{width:40px!important;height:46px!important}}
+
+
+/* V8.47.1 — exploração: missões ao lado do mapa, cinco slots compactos no rodapé e controles livres */
+#exploreGame .explore-mapbar{display:grid!important;grid-template-columns:minmax(0,max-content) max-content!important;grid-template-rows:auto auto!important;justify-content:start!important;align-content:start!important;align-items:center!important;column-gap:9px!important;row-gap:3px!important;padding: max(12px,env(safe-area-inset-top)) 12px 8px 76px!important;min-height:0!important;pointer-events:none!important}
+#exploreGame #exploreMapTitle{grid-column:1!important;grid-row:1!important;min-width:0!important;max-width:min(58vw,520px)!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;margin:0!important}
+#exploreGame #plExploreMissionBtn{position:relative!important;inset:auto!important;grid-column:2!important;grid-row:1!important;justify-self:start!important;align-self:center!important;margin:0!important;padding:5px 9px!important;min-height:28px!important;height:28px!important;border-radius:9px!important;font-size:10px!important;line-height:1!important;white-space:nowrap!important;pointer-events:auto!important}
+#exploreGame #exploreHint{grid-column:1 / -1!important;grid-row:2!important;max-width:min(78vw,560px)!important;margin:0!important;padding:2px 0!important;background:transparent!important;font-size:10px!important}
+#exploreGame #plAdventureHud{left:50%!important;right:auto!important;bottom:max(7px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;z-index:8!important;display:block!important}
+#exploreGame #plExploreSlots{display:flex!important;flex-wrap:nowrap!important;justify-content:center!important;gap:4px!important;padding:4px 5px!important;border-radius:10px!important}
+#exploreGame .plSlot{flex:0 0 42px!important;width:42px!important;min-width:42px!important;height:48px!important;min-height:48px!important;padding:2px!important;border-radius:8px!important}
+#exploreGame .plSlot span{font-size:18px!important}
+#exploreGame .plSlot small{font-size:6.5px!important}
+#exploreGame .explore-hud{bottom:0!important;padding:12px max(12px,env(safe-area-inset-right)) max(66px,calc(env(safe-area-inset-bottom) + 60px)) max(12px,env(safe-area-inset-left))!important}
+#exploreGame .explore-joystick{margin-bottom:0!important}
+#exploreGame .explore-actions{margin-bottom:0!important}
+#exploreGame #plCombatActions,#exploreGame button[data-action="use-item"],#exploreGame button[data-action="combat"]{display:none!important}
+@media(max-width:650px){#exploreGame .explore-mapbar{padding-left:62px!important;padding-right:8px!important}#exploreGame #exploreMapTitle{max-width:calc(100vw - 190px)!important;font-size:14px!important}#exploreGame #plExploreMissionBtn{font-size:9px!important;padding:5px 7px!important}#exploreGame #plExploreSlots{gap:3px!important;padding:3px 4px!important}#exploreGame .plSlot{flex-basis:40px!important;width:40px!important;min-width:40px!important;height:46px!important;min-height:46px!important}#exploreGame .explore-hud{padding-bottom:max(64px,calc(env(safe-area-inset-bottom) + 58px))!important}}
