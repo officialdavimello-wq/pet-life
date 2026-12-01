@@ -20,7 +20,7 @@ function client(){
  try{sb=window.__plsb||(window.__plsb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY))}catch(e){console.error(e)}
  return sb;
 }
-function track(){if(ch&&connected&&data)Promise.resolve(ch.track(mine())).catch(()=>{})}
+function track(){if(ch&&connected&&data)Promise.resolve(ch.track(mine())).catch(e=>console.warn("Presence Pet Life:",e))}
 function send(event,payload){if(ch)Promise.resolve(ch.send({type:"broadcast",event:event,payload:payload})).catch(()=>{})}
 function ui(){const on=!!ch;$("roomState").textContent=on?"Conectado · sala \""+curRoom+"\"":"Desconectado";$("roomCount").textContent=on?(Object.keys(peers).length+1)+"/"+MAXP:"0/"+MAXP;$("connect").textContent=on?"Sair da sala":"Entrar online";$("nick").disabled=on;$("room").disabled=on}
 
@@ -64,12 +64,13 @@ function join(roomOverride){
   previous.forEach(id=>{if(!peers[id])window.dispatchEvent(new CustomEvent("petlife-explore-left",{detail:id}))});
   list();ui();if(data)drawRoom();
  });
+ ch.on("presence",{event:"join"},()=>{if(connected)setTimeout(track,180)});
  ch.on("broadcast",{event:"challenge"},m=>onChallenge(m.payload));
  ch.on("broadcast",{event:"answer"},m=>onAnswer(m.payload));
- ch.on("broadcast",{event:"explore"},m=>{const p=m.payload;if(!p||typeof p!=="object")return;if(p.map==="leave"){window.dispatchEvent(new CustomEvent("petlife-explore-left",{detail:String(p.id||"")}));return}const x=Number(p.x),y=Number(p.y),map=String(p.map||"");if(!Number.isFinite(x)||!Number.isFinite(y)||!(["floresta","ilha","caverna","floresta:secret","ilha:secret","caverna:secret","floresta:secret2","ilha:secret2","caverna:secret2"].includes(map)))return;window.dispatchEvent(new CustomEvent("petlife-explore",{detail:{id:String(p.id||"").slice(0,64),name:String(p.name||"Jogador").slice(0,14),pet:okPet(p.pet)?p.pet:"luna",worn:Array.isArray(p.worn)?p.worn.filter(k=>Object.prototype.hasOwnProperty.call(wearables,k)).slice(0,7):[],level:Math.max(1,Math.min(999,parseInt(p.level)||1)),map,x:Math.max(0,Math.min(4000,x)),y:Math.max(0,Math.min(3000,y))}}))});
+ ch.on("broadcast",{event:"explore"},m=>{const p=m.payload;if(!p||typeof p!=="object")return;if(p.map==="leave"){window.dispatchEvent(new CustomEvent("petlife-explore-left",{detail:String(p.id||"")}));return}const x=Number(p.x),y=Number(p.y),map=String(p.map||"");if(!Number.isFinite(x)||!Number.isFinite(y)||!(["floresta","ilha","caverna","floresta:secret","ilha:secret","caverna:secret","floresta:secret2","ilha:secret2","caverna:secret2"].includes(map)))return;window.dispatchEvent(new CustomEvent("petlife-explore",{detail:{id:String(p.id||"").slice(0,64),name:String(p.name||"Jogador").slice(0,14),pet:okPet(p.pet)?p.pet:"luna",worn:Array.isArray(p.worn)?p.worn.filter(k=>Object.prototype.hasOwnProperty.call(wearables,k)).slice(0,7):[],level:Math.max(1,Math.min(999,parseInt(p.level)||1)),map,x:Math.max(0,Math.min(4000,x)),y:Math.max(0,Math.min(3000,y)),sentAt:Number(p.sentAt)||Date.now()}}))});
  say("Conectando...");
  ch.subscribe(s=>{
-  if(s==="SUBSCRIBED"){connected=true;track();say("Online na sala \""+r+"\". Desafie alguém para um duelo!");ui();window.dispatchEvent(new CustomEvent("petlife-room-joined",{detail:{room:r}}))}
+  if(s==="SUBSCRIBED"){connected=true;track();setTimeout(track,350);say("Online na sala \""+r+"\". Desafie alguém para um duelo!");ui();window.dispatchEvent(new CustomEvent("petlife-room-joined",{detail:{room:r}}))}
   else if(s==="CHANNEL_ERROR"||s==="TIMED_OUT"){say("Não consegui conectar. Verifique a internet e se o Realtime está ativo no Supabase.");leave(true)}
  });
  ui();
@@ -182,6 +183,8 @@ $("share").onclick=async()=>{
  }catch(e){}
  window.prompt("Copie o link do Pet Life para compartilhar:",url);
 };
-window.__plOnline={_peers:p=>{peers=p;assignSlots();list();ui();if(data)drawRoom()},connected:()=>!!connected&&!!ch,id:()=>me.id,joinRoomCode(code){if(ch)leave(true);$("room").value=String(code||"");join(code)},exploreSeed(map){const p=Object.values(peers).find(p=>p.exploreMap===map&&p.exploreSeed>0);return p?p.exploreSeed:0},setExploreWorld(map,seed){exploreMap=String(map||"").slice(0,16);exploreSeed=Math.max(0,Number(seed)||0);track()},sendExplore(pos){if(!connected||!ch||!data)return;send("explore",{...pos,id:me.id,name:($("nick").value.trim().slice(0,14))||"Jogador",pet:data.pet,level:data.level,worn:data.worn||[]})}};
+window.__plOnline={_peers:p=>{peers=p;assignSlots();list();ui();if(data)drawRoom()},connected:()=>!!connected&&!!ch,id:()=>me.id,joinRoomCode(code){if(ch)leave(true);$("room").value=String(code||"");join(code)},exploreSeed(map){const key=String(curRoom||"sala")+":"+String(map||"");let h=2166136261;for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);return(h>>>0)||1},setExploreWorld(map,seed){exploreMap=String(map||"").slice(0,16);exploreSeed=Math.max(0,Number(seed)||0);track()},sendExplore(pos){if(!connected||!ch||!data)return;send("explore",{...pos,id:me.id,name:($("nick").value.trim().slice(0,14))||"Jogador",pet:data.pet,level:data.level,worn:data.worn||[],sentAt:Date.now()})}};
+setInterval(()=>{if(connected&&ch)track()},4000);
+window.addEventListener("online",()=>{if(ch&&!connected){try{ch.subscribe()}catch(e){}}});
 window.__plDuel={clean,mine,run,showDuel};
 })();

@@ -252,7 +252,7 @@ function drawRoom(){
   if(animation.action==="cuddle"){dy=-Math.abs(Math.sin(phase))*5;scaleX=1+Math.sin(phase)*.025;scaleY=1-Math.sin(phase)*.025}
   if(animation.action==="sleep"){scaleY=1-Math.sin(phase)*.025;bob=0}
  }
- if(window.__plDrawPeersBehind)window.__plDrawPeersBehind(ctx);ctx.save();ctx.translate(roomMove.x+dx,roomMove.y+bob+dy);ctx.rotate(rot);ctx.scale(2.1*scaleX,2.1*scaleY);drawPet(ctx,data.pet,0,0,1,data.worn,data.level,currentEvolutionPath());ctx.restore();
+ if(window.__plDrawPeersBehind)window.__plDrawPeersBehind(ctx);ctx.save();ctx.translate(roomMove.x+dx,roomMove.y+bob+dy);ctx.rotate(rot);ctx.scale(2.55*scaleX,2.55*scaleY);drawPet(ctx,data.pet,0,0,1,data.worn,data.level,currentEvolutionPath());ctx.restore();
  const liveEvent=weeklyEventNow();if(liveEvent)drawEventEffect(ctx,liveEvent);
  if(active){
   const fade=Math.min(1,(animation.until-now)/350);ctx.globalAlpha=Math.max(0,fade);
@@ -515,9 +515,9 @@ function ensurePetSwitcher(){
  const panel=document.createElement("div");panel.id="petSwitchPanel";panel.hidden=true;panel.setAttribute("aria-label","Pets desbloqueados");
  // O seletor fica FORA do canvas: não cobre o pet nem é cortado pela moldura do cenário.
  stage.insertAdjacentElement("afterend",btn);btn.insertAdjacentElement("afterend",panel);
- btn.addEventListener("click",()=>{if(!data)return;const ids=["lora","luna","pipoca","dog","cat","rabbit",...(Array.isArray(data.unlockedPets)?data.unlockedPets:[])].filter((id,i,a)=>a.indexOf(id)===i&&pets[id]);panel.innerHTML="";
+ btn.addEventListener("click",()=>{if(!data)return;const owned=[data.pet,...(Array.isArray(data.unlockedPets)?data.unlockedPets:[])];const ids=[...new Set(owned)].filter(id=>pets[id]);panel.innerHTML="";
   if(ids.length<2){notice("Você ainda não desbloqueou outro pet.");return}
-  ids.forEach(id=>{const b=document.createElement("button");b.type="button";b.className="pet-switch-option";b.textContent=pets[id].name+(id===data.pet?" · Atual":"");b.disabled=id===data.pet;b.addEventListener("click",()=>{data.petNames=data.petNames&&typeof data.petNames==="object"?data.petNames:{};data.petNames[data.pet]=data.petName;data.pet=id;data.petName=String(data.petNames[id]||pets[id].name);panel.hidden=true;save();render();notice("Agora seu companheiro é "+pets[id].name+".")});panel.appendChild(b)});
+  ids.forEach(id=>{const b=document.createElement("button");b.type="button";b.className="pet-switch-option";b.textContent=pets[id].name+(id===data.pet?" · Atual":"");b.disabled=id===data.pet;b.addEventListener("click",()=>{const allowed=[data.pet,...(Array.isArray(data.unlockedPets)?data.unlockedPets:[])];if(!allowed.includes(id)||!pets[id]){notice("Esse pet ainda não foi desbloqueado.");return}data.petNames=data.petNames&&typeof data.petNames==="object"?data.petNames:{};data.petNames[data.pet]=data.petName;data.pet=id;data.petName=String(data.petNames[id]||pets[id].name);panel.hidden=true;save();render();notice("Agora seu companheiro é "+pets[id].name+".")});panel.appendChild(b)});
   panel.hidden=!panel.hidden;
  });
  document.addEventListener("click",e=>{if(!stage.contains(e.target)&&e.target!==btn&&!panel.contains(e.target))panel.hidden=true});

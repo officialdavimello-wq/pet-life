@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pet-life-shell-v10';
+const CACHE_NAME = 'pet-life-shell-v12';
 const APP_SHELL = [
   './', './index.html', './style.css', './manifest.webmanifest', './pwa.js',
   './config.js', './supabase.js', './game.js', './achievements.js',

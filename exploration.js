@@ -20,16 +20,16 @@ function start(id){
  P.x=M.spawn[0]*T+16;P.y=(M.spawn[1]+1)*T-6;nearNpc=-1;P.face=1;P.vy=0;P.air=false;peers={};active=true;window.PLEnemies?.start(M,mapId,visitSeed,P);seenPoi={};lastTile=-1;banner=null;
  $('exploreSelect').hidden=true;$('exploreGame').hidden=false;$('exploreMapTitle').textContent=M.def.name;const mapbar=$('exploreHint');if(mapbar&&M.def.subtitle)mapbar.textContent=M.def.subtitle;
  cvs=$('exploreCanvas');ctx=cvs.getContext('2d');cvs.style.touchAction='none';M.seen.getContext('2d').clearRect(0,0,M.W,M.H);
- fit();requestAnimationFrame(fit);setTimeout(fit,250);ensureJump();ensureAdventureHud();if(raf)cancelAnimationFrame(raf);lastT=performance.now();raf=requestAnimationFrame(loop)}
+ fit();requestAnimationFrame(fit);setTimeout(fit,250);ensureJump();ensureAdventureHud();refreshAtk();if(raf)cancelAnimationFrame(raf);lastT=performance.now();raf=requestAnimationFrame(loop)}
 function stop(){
  if(active&&window.__plOnline&&window.__plOnline.connected())window.__plOnline.sendExplore({map:'leave',x:0,y:0});
  active=false;window.PLEnemies?.stop();if(window.__plOnline&&window.__plOnline.setExploreWorld)window.__plOnline.setExploreWorld('',0);if(raf)cancelAnimationFrame(raf);raf=0;$('exploreModal').hidden=true;$('exploreModal').classList.remove('exploration-active');keys={};touch={x:0,y:0};jumpHeld=false}
-function ensureAdventureHud(){if(document.getElementById('plAdventureHud'))return;const game=$('exploreGame');const hud=document.createElement('div');hud.id='plAdventureHud';hud.innerHTML='<button type="button" id="plExploreMissionBtn">📜 MISSÕES</button><div id="plExploreSlots"><button class="plSlot active" data-slot="1"><b>1</b><span>⚔</span><small>ESPADA</small></button><button class="plSlot" data-slot="2"><b>2</b><span>🏹</span><small>ARCO</small></button><button class="plSlot" data-slot="3"><b>3</b><span>🧪</span><small>POÇÃO</small></button><button class="plSlot" data-slot="4"><b>4</b><span>🍖</span><small>COMIDA</small></button><button class="plSlot" data-slot="5"><b>5</b><span>✦</span><small>ITEM</small></button></div><div id="plSlotMessage">Espada inicial equipada</div><div id="plCombatActions"><button id="plSlotUse">USAR ITEM</button><button id="plCombatOpen">⚔ COMBATE</button></div>';game.appendChild(hud);fast(hud.querySelector('#plExploreMissionBtn'),()=>window.PLQuests?.openMap?.(mapId));fast(hud.querySelector('#plCombatOpen'),()=>window.PLBattle?.open?.());fast(hud.querySelector('#plSlotUse'),()=>{window.PLBattle?.useSelected?.();refreshAtk()});hud.querySelectorAll('.plSlot').forEach(b=>fast(b,()=>{const i=+b.dataset.slot-1;window.PLBattle?.selectSlot?.(i);if(i===0){banner={t:performance.now(),text:'Espada inicial',sub:'⚔ EQUIPADA'};burst=performance.now()}refreshAtk()}));window.addEventListener('keydown',e=>{if(!active||e.repeat)return;if(['1','2','3','4','5'].includes(e.key)){window.PLBattle?.selectSlot?.(+e.key-1)}if(e.key===' '||e.key==='f'){if(!e.target.closest('input,textarea,button'))window.PLBattle?.attack?.()}});} 
+function ensureAdventureHud(){if(document.getElementById('plAdventureHud'))return;const game=$('exploreGame'),bar=$('exploreMapTitle')?.parentElement;const hud=document.createElement('div');hud.id='plAdventureHud';hud.innerHTML='<div id="plExploreSlots"></div>';game.appendChild(hud);const mission=document.createElement('button');mission.type='button';mission.id='plExploreMissionBtn';mission.textContent='📜 MISSÕES';(bar||game).appendChild(mission);fast(mission,()=>window.PLQuests?.openMap?.(mapId));const slots=hud.querySelector('#plExploreSlots');for(let i=0;i<5;i++){const b=document.createElement('button');b.type='button';b.className='plSlot'+(i===0?' active':'');b.dataset.slot=String(i+1);b.innerHTML='<b>'+(i+1)+'</b><span>—</span><small>VAZIO</small><em></em>';slots.appendChild(b);fast(b,()=>{window.PLBattle?.selectSlot?.(i);refreshAtk();})}window.addEventListener('keydown',e=>{if(!active||e.repeat)return;if(['1','2','3','4','5'].includes(e.key)){window.PLBattle?.selectSlot?.(+e.key-1);refreshAtk()}if(e.key===' '||e.key==='f'){if(!e.target.closest('input,textarea,button'))window.PLBattle?.attack?.()}});refreshAtk();} 
 
 function ensureJump(){if(jumpBtn)return;const a=document.querySelector('.explore-actions');if(!a)return;jumpBtn=document.createElement('button');jumpBtn.id='exploreJump';jumpBtn.type='button';jumpBtn.className='explore-interact explore-jump';jumpBtn.hidden=true;jumpBtn.innerHTML='<span>⤒</span><small>PULAR</small>';a.insertBefore(jumpBtn,a.firstChild);
  let jp=null;jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();if(jp!==null)return;jp=e.pointerId;try{jumpBtn.setPointerCapture(jp)}catch{}jumpHeld=true});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>jumpBtn.addEventListener(ev,e=>{if(e.pointerId!==jp)return;jp=null;jumpHeld=false}))}
 function fast(el,fn){if(!el)return;el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();fn(e)});el.addEventListener('click',e=>{if(e.detail===0)fn(e)})}
-function refreshAtk(){const b=document.getElementById('exploreAttack'),B=window.PLBattle;if(!b||!B||!B.getSlots)return;const s=B.getSlots()[B.getSelected()];b.querySelector('span').textContent=s?s.icon:'⚔';b.querySelector('small').textContent=s&&/Poção|Pão|Fruta|Elixir/.test(s.name)?'USAR':'ATACAR'}
+function refreshAtk(){const B=window.PLBattle;if(!B||!B.getSlots)return;const slots=B.getSlots(),selected=B.getSelected();document.querySelectorAll('#plExploreSlots .plSlot').forEach((b,i)=>{const s=slots[i],icon=b.querySelector('span'),name=b.querySelector('small'),qty=b.querySelector('em');b.classList.toggle('active',i===selected);icon.textContent=s?s.icon:'＋';name.textContent=s?String(s.name||'ITEM').replace('Espada Inicial','ESPADA').replace(' de Explorador','').toUpperCase().slice(0,10):'VAZIO';qty.textContent=s&&s.qty>1?'×'+s.qty:'';b.title=s?s.name+' · '+s.qty+' disponível(is)':'Slot vazio'});const attack=document.getElementById('exploreAttack');if(attack){const s=slots[selected];attack.querySelector('span').textContent=s&&s.icon?s.icon:'⚔';attack.querySelector('small').textContent=s&&/Poção|Pão|Fruta|Elixir/.test(s.name)?'USAR':'ATACAR'}}
 
 /* ---------- pets: cache em resolução inteira, sem a sombra clara embutida ---------- */
 function petImg(type,worn,level){
@@ -38,7 +38,7 @@ function petImg(type,worn,level){
  X().drawPet(x,type,64*s,112*s,s,worn,level);
  const id=x.getImageData(0,0,w,h),d=id.data;for(let i=0;i<d.length;i+=4)if(d[i]===119&&d[i+1]===152&&d[i+2]===138)d[i+3]=0;x.putImageData(id,0,0);
  if(petCache.size>40)petCache.clear();petCache.set(key,c);return c}
-function drawInitialSword(wx,wy,face){if(document.querySelector('#plAdventureHud .plSlot.active')?.dataset.slot!=='1')return;ctx.save();ctx.translate(Math.round(wx*sc-OX),Math.round((wy-34)*sc-OY));if(face<0)ctx.scale(-1,1);ctx.fillStyle='#dcecff';ctx.fillRect(10,-13,3,17);ctx.fillStyle='#8bc8ff';ctx.fillRect(11,-14,2,14);ctx.fillStyle='#f7e4a0';ctx.fillRect(7,2,9,3);ctx.fillStyle='#795234';ctx.fillRect(10,5,3,7);ctx.restore()}
+function drawInitialSword(wx,wy,face){if(document.querySelector('#plAdventureHud .plSlot.active')?.dataset.slot!=='1')return;ctx.save();ctx.setTransform(sc,0,0,sc,-OX,-OY);ctx.translate(Math.round(wx),Math.round(wy-34));if(face<0)ctx.scale(-1,1);ctx.fillStyle='#dcecff';ctx.fillRect(10,-13,3,17);ctx.fillStyle='#8bc8ff';ctx.fillRect(11,-14,2,14);ctx.fillStyle='#f7e4a0';ctx.fillRect(7,2,9,3);ctx.fillStyle='#795234';ctx.fillRect(10,5,3,7);ctx.restore()}
 function drawPet(type,worn,level,wx,wy,face,alpha,label,moving,now,self){
  const s=tileDev/64,img=petImg(type,worn||[],level||1);
  ctx.save();ctx.globalAlpha=.3*(alpha===undefined?1:alpha);ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(wx,wy-1,13,4.5,0,0,7);ctx.fill();ctx.restore();
@@ -179,7 +179,7 @@ function updateSide(dt){
   if(P.vy>=0){for(const p of R.plats)if(P.x>p[0]-6&&P.x<p[0]+p[2]+6&&oy<=p[1]+1&&P.y>=p[1])land=land===null?p[1]:Math.min(land,p[1]);if(land===null&&P.y>=R.FY)land=R.FY}
   if(land!==null){P.y=land;P.vy=0;P.air=false}}
  const cl=X().claims();sideChest=-1;R.chests.forEach((c,i)=>{if(cl.includes(claimKey(mapId,'s'+(room*4+i))))return;if(Math.abs(P.x-c.x)<42&&Math.abs(P.y-c.y)<46)sideChest=i});
- sideExit=P.x<110&&!P.air}
+ sideExit=P.x<102&&!P.air}
 function drawSide(now,dt){
  const R=M.sides[room],vw=cvs.width/sc,vh=cvs.height/sc;
  const tx=vw>=R.RW?(R.RW-vw)/2:Math.max(0,Math.min(R.RW-vw,P.x-vw/2)),ty=vh>=R.RH?(R.RH-vh)/2:Math.max(0,Math.min(R.RH-vh,P.y-vh*.62));
@@ -193,6 +193,8 @@ function drawSide(now,dt){
  [[.12],[.5],[.82]].forEach((s,i)=>{const sx=s[0]*cvs.width+Math.sin(now/2600+i)*cvs.width*.03,g=ctx.createLinearGradient(sx,0,sx-cvs.height*.25,cvs.height);g.addColorStop(0,'rgba(110,200,255,.16)');g.addColorStop(1,'rgba(110,200,255,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx+cvs.width*.09,0);ctx.lineTo(sx+cvs.width*.09-cvs.height*.3,cvs.height);ctx.lineTo(sx-cvs.height*.3,cvs.height);ctx.fill()});ctx.restore();
  ctx.setTransform(sc,0,0,sc,-OX,-OY);
  lay(R.mid,.6);lay(R.fore,1);
+ // Porta física no início da passagem: a saída é feita ao se aproximar e tocar INTERAGIR.
+ ctx.fillStyle='#493126';ctx.fillRect(34,R.FY-62,54,62);ctx.fillStyle='#9a6545';ctx.fillRect(39,R.FY-57,44,57);ctx.fillStyle='#d7a85b';ctx.fillRect(44,R.FY-52,34,52);ctx.fillStyle='#6c4938';ctx.fillRect(48,R.FY-48,26,48);ctx.fillStyle='#f5d477';ctx.fillRect(69,R.FY-27,4,4);ctx.fillStyle='#fff0b5';ctx.fillRect(47,R.FY-47,2,44);
  const draw=(s,x,y)=>{ctx.drawImage(s.c,Math.round(x-s.ax*A),Math.round(y-(s.ay+1)*A),s.w*A,s.h*A);if(s.fx)s.fx.forEach(f=>{if(f.t==='glow')glow(x-s.ax*A+f.x*A,y-(s.ay+1)*A+f.y*A,f.r,f.c,.5+.14*Math.sin(now/420+x))})};
  R.decor.forEach(d=>draw((d.big?M.S.crystalBig:M.S.crystal)[d.k][d.v],d.x,R.FY+2));
  glow(60,R.FY-40,90,M.def.portal,.4+.15*Math.sin(now/300));
@@ -231,7 +233,7 @@ function collectSideChest(){if(mode!=='side'||sideChest<0)return;const i=sideChe
  else $('exploreReward').textContent='Tesouro secreto! +'+coins+' moedas'+(got?' e item exclusivo '+got+'!':'. Você já possui essa relíquia.')}
 function collectItem(i){const key=claimKey(mapId,'t'+i);if(X().claims().includes(key))return;X().claim(key);const n=10+hash(mapId+':'+visitSeed+':item:'+i)%26;X().coins(n);$('exploreReward').textContent='Item encontrado! +'+n+' moedas.'}
 function fadeTo(fn){if(trans)return;trans={a:0,dir:1,fn}}
-function enterSecret(r){fadeTo(()=>{room=r||0;mode='side';P.x=90;P.y=M.sides[room].FY;P.vy=0;P.air=false;camInit=true;$('exploreMapTitle').textContent=room?'Câmara profunda':'Passagem secreta'})}
+function enterSecret(r){fadeTo(()=>{room=r||0;mode='side';P.x=158;P.y=M.sides[room].FY;P.vy=0;P.air=false;camInit=true;$('exploreMapTitle').textContent=room?'Câmara profunda':'Passagem secreta'})}
 function leaveSecret(){
   if(mode!=='side'||trans)return;
   const passage=M.passages&&M.passages[room];
@@ -248,9 +250,9 @@ function leaveSecret(){
 function interact(){if(trans)return;if(mode==='top'&&nearNpc>=0&&window.PLQuests){window.PLQuests.interact(nearNpc,mapId);return}if(mode==='side'){if(sideChest>=0)collectSideChest();else if(sideExit)leaveSecret()}else if(nearChest>=0)collectChest();else if(nearPassage>=0)enterSecret(M.passages[nearPassage].room)}
 function setHud(){
  const side=mode==='side',pb=$('explorePassage'),ob=$('exploreOpenChest');
- pb.hidden=side?false:nearPassage<0;pb.disabled=false;pb.textContent=side?'Voltar ao mapa':'Entrar na passagem';if(jumpBtn)jumpBtn.hidden=!side;
+ if(pb)pb.hidden=true;if(jumpBtn)jumpBtn.hidden=!side;
  ob.disabled=side?(sideChest<0&&!sideExit):(nearChest<0&&nearPassage<0&&nearNpc<0);
- const h=side?(sideChest>=0?'Tesouro secreto! Toque em ABRIR BAÚ.':'Pule pelas plataformas e encontre os '+M.sides[room].chests.length+' tesouros.'):nearNpc>=0?'Um explorador quer falar! Pressione E ou INTERAGIR.':nearChest>=0?'Baú encontrado! Toque em ABRIR BAÚ.':nearPassage>=0?'Passagem secreta! Toque em entrar ou pressione E.':'Explore o mapa: baús escondidos, itens e passagens secretas.';
+ const h=side?(sideExit?'Porta de saída! Toque em INTERAGIR para voltar ao mapa.':sideChest>=0?'Tesouro secreto! Toque em INTERAGIR para abrir o baú.':'Pule pelas plataformas e encontre os '+M.sides[room].chests.length+' tesouros.'):nearNpc>=0?'Um explorador quer falar! Toque em INTERAGIR.':nearChest>=0?'Baú encontrado! Toque em INTERAGIR.':nearPassage>=0?'Passagem secreta! Toque em INTERAGIR para entrar.':'Explore o mapa: baús escondidos, itens e passagens secretas.';
  if(h!==hintTxt){hintTxt=h;$('exploreHint').textContent=h}}
 function exploreEventWindow(now=new Date()){return now.getDay()===6&&now.getHours()===12}
 function triggerCrazyExploreEvent(){
@@ -261,13 +263,13 @@ function triggerCrazyExploreEvent(){
 }
 function loop(t){
  if(!active)return;if(!api()){stop();return}
- const dt=Math.min(.05,Math.max(.001,(t-lastT)/1000));lastT=t;if(Date.now()-lastCrazyExploreEvent>60000&&Math.random()<.012)triggerCrazyExploreEvent();if(crazyExploreEvent&&Date.now()>crazyEventEnd)crazyExploreEvent=null;
+ const dt=Math.min(.05,Math.max(.001,(t-lastT)/1000));lastT=t;Object.keys(peers).forEach(id=>{if(peers[id].lastSeen&&t-peers[id].lastSeen>6500)delete peers[id]});if(Date.now()-lastCrazyExploreEvent>60000&&Math.random()<.012)triggerCrazyExploreEvent();if(crazyExploreEvent&&Date.now()>crazyEventEnd)crazyExploreEvent=null;
  if(trans){trans.a+=trans.dir*dt*3.4;if(trans.dir>0&&trans.a>=1){trans.a=1;trans.fn();trans.dir=-1}else if(trans.dir<0&&trans.a<=0)trans=null}
  if(mode==='side'){updateSide(dt);drawSide(t,dt)}else{updateTop(dt);if(!trans)window.PLEnemies?.update(dt,P,t);drawTop(t,dt);window.PLEnemies?.hud(ctx,cvs)}
  hud(t);
  if(trans){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(0,0,0,'+Math.max(0,Math.min(1,trans.a))+')';ctx.fillRect(0,0,cvs.width,cvs.height)}
  setHud();
- if(t-lastSend>160){lastSend=t;window.__plOnline.sendExplore({map:mode==='side'?mapId+':secret'+(room?'2':''):mapId,x:Math.round(P.x),y:Math.round(P.y)})}
+ if(t-lastSend>120){lastSend=t;window.__plOnline.sendExplore({map:mode==='side'?mapId+':secret'+(room?'2':''):mapId,x:Math.round(P.x),y:Math.round(P.y)})}
  raf=requestAnimationFrame(loop)}
 function controls(){
  document.addEventListener('keydown',e=>{if(!active)return;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true;if(e.key.toLowerCase()==='e')interact()});
@@ -284,8 +286,8 @@ function controls(){
  window.addEventListener('resize',()=>{if(active)fit()});window.addEventListener('orientationchange',()=>setTimeout(()=>{if(active)fit()},300))}
 $('openExplore').addEventListener('click',open);$('exploreClose').addEventListener('click',stop);$('exploreModal').addEventListener('click',e=>{if(e.target===$('exploreModal'))stop()});
 document.querySelectorAll('[data-map]').forEach(b=>b.addEventListener('click',()=>start(b.dataset.map)));
-fast($('explorePassage'),()=>mode==='side'?leaveSecret():enterSecret(nearPassage>=0?M.passages[nearPassage].room:0));$('exploreExit').addEventListener('click',stop);
-window.addEventListener('petlife-explore',e=>{const p=e.detail;if(!p||p.id===window.__plOnline.id())return;if(p.map===mapId||p.map===mapId+':secret'||p.map===mapId+':secret2'){const o=peers[p.id];if(o){p.dx=o.dx;p.dy=o.dy;p.face=o.face}peers[p.id]=p}else delete peers[p.id]});
+$('explorePassage').hidden=true;$('exploreExit').addEventListener('click',stop);
+window.addEventListener('petlife-explore',e=>{const p=e.detail;if(!p||p.id===window.__plOnline.id())return;if(p.map===mapId||p.map===mapId+':secret'||p.map===mapId+':secret2'){const o=peers[p.id];if(o){p.dx=o.dx;p.dy=o.dy;p.face=o.face}p.lastSeen=performance.now();peers[p.id]=p}else delete peers[p.id]});
 window.addEventListener('petlife-explore-left',e=>{if(e.detail)delete peers[e.detail]});
 window.addEventListener('petlife-room-joined',()=>{if(window.__plPendingInviteMap){const m=window.__plPendingInviteMap;window.__plPendingInviteMap='';start(m)}});
 window.__plStartInvitedMap=id=>{if(api())start(id);else window.__plPendingInviteMap=id};
