@@ -513,13 +513,14 @@ function ensurePetSwitcher(){
  const stage=document.querySelector(".stagewrap");if(!stage||document.getElementById("petSwitchBtn"))return;
  const btn=document.createElement("button");btn.id="petSwitchBtn";btn.type="button";btn.textContent="🐾 Trocar pet";
  const panel=document.createElement("div");panel.id="petSwitchPanel";panel.hidden=true;panel.setAttribute("aria-label","Pets desbloqueados");
- stage.append(btn,panel);
+ // O seletor fica FORA do canvas: não cobre o pet nem é cortado pela moldura do cenário.
+ stage.insertAdjacentElement("afterend",btn);btn.insertAdjacentElement("afterend",panel);
  btn.addEventListener("click",()=>{if(!data)return;const ids=["lora","luna","pipoca","dog","cat","rabbit",...(Array.isArray(data.unlockedPets)?data.unlockedPets:[])].filter((id,i,a)=>a.indexOf(id)===i&&pets[id]);panel.innerHTML="";
   if(ids.length<2){notice("Você ainda não desbloqueou outro pet.");return}
   ids.forEach(id=>{const b=document.createElement("button");b.type="button";b.className="pet-switch-option";b.textContent=pets[id].name+(id===data.pet?" · Atual":"");b.disabled=id===data.pet;b.addEventListener("click",()=>{data.petNames=data.petNames&&typeof data.petNames==="object"?data.petNames:{};data.petNames[data.pet]=data.petName;data.pet=id;data.petName=String(data.petNames[id]||pets[id].name);panel.hidden=true;save();render();notice("Agora seu companheiro é "+pets[id].name+".")});panel.appendChild(b)});
   panel.hidden=!panel.hidden;
  });
- document.addEventListener("click",e=>{if(!stage.contains(e.target))panel.hidden=true});
+ document.addEventListener("click",e=>{if(!stage.contains(e.target)&&e.target!==btn&&!panel.contains(e.target))panel.hidden=true});
 }
 function refreshPetSelection(){const grid=document.querySelector(".choices");if(grid){["mimo_fada","lontra_pirata","draco_cristal"].forEach(id=>{if(!grid.querySelector(`[data-pet="${id}"]`)){const b=document.createElement("button");b.dataset.pet=id;b.innerHTML=`<canvas class="portrait" width="96" height="96" data-draw="${id}"></canvas><b>${pets[id].name}</b><small>Pet lendário de missão</small><em>🔒 MISSÃO SECRETA</em>`;grid.appendChild(b);b.addEventListener("click",()=>{if(!b.disabled)choose(id)});const c=b.querySelector("canvas"),ctx=c.getContext("2d");drawPet(ctx,id,48,57,.9);}})}document.querySelectorAll("[data-pet]").forEach(b=>{const id=b.dataset.pet,locked=!Object.hasOwn(pets,id)||(!["lora","luna","pipoca","dog","cat","rabbit"].includes(id)&&!(data&&data.unlockedPets&&data.unlockedPets.includes(id)));b.disabled=locked;b.classList.toggle("pet-locked",locked);const em=b.querySelector("em");if(em)em.textContent=locked?"🔒 MISSÃO SECRETA":"ESCOLHER"});}
 document.querySelectorAll("[data-pet]").forEach(b=>b.addEventListener("click",()=>{if(b.disabled)return;choose(b.dataset.pet)}));
