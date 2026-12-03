@@ -64,7 +64,7 @@ function join(roomOverride){
   previous.forEach(id=>{if(!peers[id])window.dispatchEvent(new CustomEvent("petlife-explore-left",{detail:id}))});
   list();ui();if(data)drawRoom();
  });
- ch.on("presence",{event:"join"},()=>{if(connected)setTimeout(track,180)});
+ let joinTrackT=0;ch.on("presence",{event:"join"},p=>{if(!connected)return;if(p&&p.key===me.id)return;if(p&&p.currentPresences&&p.currentPresences.length)return;const n=Date.now();if(n-joinTrackT<1500)return;joinTrackT=n;setTimeout(track,180)});
  ch.on("broadcast",{event:"challenge"},m=>onChallenge(m.payload));
  ch.on("broadcast",{event:"answer"},m=>onAnswer(m.payload));
  ch.on("broadcast",{event:"explore"},m=>{const p=m.payload;if(!p||typeof p!=="object")return;if(p.map==="leave"){window.dispatchEvent(new CustomEvent("petlife-explore-left",{detail:String(p.id||"")}));return}const x=Number(p.x),y=Number(p.y),map=String(p.map||"");if(!Number.isFinite(x)||!Number.isFinite(y)||!(["floresta","ilha","caverna","floresta:secret","ilha:secret","caverna:secret","floresta:secret2","ilha:secret2","caverna:secret2"].includes(map)))return;window.dispatchEvent(new CustomEvent("petlife-explore",{detail:{id:String(p.id||"").slice(0,64),name:String(p.name||"Jogador").slice(0,14),pet:okPet(p.pet)?p.pet:"luna",worn:Array.isArray(p.worn)?p.worn.filter(k=>Object.prototype.hasOwnProperty.call(wearables,k)).slice(0,7):[],level:Math.max(1,Math.min(999,parseInt(p.level)||1)),map,x:Math.max(0,Math.min(4000,x)),y:Math.max(0,Math.min(3000,y)),sentAt:Number(p.sentAt)||Date.now()}}))});
