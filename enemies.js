@@ -81,7 +81,7 @@ function update(dt,p,now){if(!M)return;P=p;spawnBoss();const bm=document.getElem
    if(d>22)e.mv=step(e,dx,dy,dt)?1:0;else if(e.cd<=0){e.st='wind';e.wind=.5}}
   else if(e.st==='wind'){e.wind-=dt;if(e.wind<=0){if(d<34)hurtPlayer(e);e.cd=1.2;e.st='chase'}}
   else if(e.st==='return'){e.mv=step(e,e.hx-e.x,e.hy-e.y,dt)?1:0;e.hp=Math.min(e.max,e.hp+e.max*.1*dt);if(home<8){e.st='patrol';e.wait=1}else if(d<e.df.aggro*.7&&home<220)e.st='chase'}})}
-function kill(e){e.st='dead';e.deadT=90;const B=window.PLBattle,loot=e.df.boss?(B&&B.grantBoss?B.grantBoss(map):'CHEFE DERROTADO'): (B&&B.grant?B.grant(map,e.df.n):'');txt(e.x,e.y-34,e.df.boss?'CHEFE DERROTADO!':(loot?'+ '+loot:'Derrotado!'),'#ffe27a');
+function kill(e){e.st='dead';e.deadT=90;const B=window.PLBattle,loot=e.df.boss?(B&&B.grantBoss?B.grantBoss(map,e.x,e.y):'CHEFE DERROTADO'): (B&&B.grant?B.grant(map,e.df.n,e.x,e.y):'');txt(e.x,e.y-34,e.df.boss?'CHEFE DERROTADO!':(loot?'+ '+loot:'Derrotado!'),'#ffe27a');
  for(let i=0;i<8;i++)fx.push({k:'p',x:e.x,y:e.y-14,vx:(rng()-.5)*90,vy:-30-rng()*50,t:0,life:.5})}
 function attack(){if(!M)return false;if(atkCd>0)return true;const B=window.PLBattle,sel=B.getSlots()[B.getSelected()],bow=!!sel&&(sel.id==='arco'||sel.id==='flecha'),f=P.face||1;
  const alive=list.filter(e=>e.st!=='dead'),inFront=e=>(e.x-P.x)*f>-12;let tg;
